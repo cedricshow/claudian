@@ -108,6 +108,11 @@ function resolveCodexServiceTier(
   }
 
   if (typeof serviceTier === 'string') {
+    // Standard is accepted by the app-server even though it is omitted from
+    // the model's list of additional (Fast) service tiers.
+    if (serviceTier === 'default') {
+      return 'default';
+    }
     if (model.serviceTiers.some(tier => tier.id === serviceTier)) {
       return serviceTier;
     }
@@ -116,7 +121,9 @@ function resolveCodexServiceTier(
     }
   }
 
-  return model.defaultServiceTier;
+  // Never fall back to model.defaultServiceTier: metadata may mark the paid
+  // fast tier as the default, and unset must always mean Standard.
+  return 'default';
 }
 
 const LEGACY_WORKSPACE_DEPENDENCY_NOTICE =

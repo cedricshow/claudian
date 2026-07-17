@@ -172,7 +172,9 @@ export const codexChatUIConfig: ProviderChatUIConfig = {
     }
 
     return {
-      inactiveValue: model.defaultServiceTier ?? DEFAULT_SERVICE_TIER_VALUE,
+      // "Off" means the explicit Standard tier, even when model metadata marks
+      // priority/Fast as the model default.
+      inactiveValue: DEFAULT_SERVICE_TIER_VALUE,
       inactiveLabel: DEFAULT_SERVICE_TIER_LABEL,
       activeValue: tier.id,
       activeLabel: tier.name,
