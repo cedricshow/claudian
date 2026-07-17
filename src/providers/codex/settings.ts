@@ -311,7 +311,9 @@ function retargetRemovedCodexSelections(
     const model = findCodexModel(next.discoveredModels, value);
     return model && !visibleModelIds.has(model.model) ? fallbackModel.model : null;
   };
-  const fallbackServiceTier = fallbackModel.defaultServiceTier ?? 'default';
+  // Model metadata may report the paid fast tier as its default. The plugin's
+  // fallback must remain Standard so model reconciliation never enables Fast.
+  const fallbackServiceTier = 'default';
 
   const existingSavedModels = settings.savedProviderModel;
   const savedCodexModel = existingSavedModels
