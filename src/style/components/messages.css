@@ -290,3 +290,12 @@
   max-width: 420px;
   color: var(--text-error, var(--claudian-error));
 }
+
+/* Keep rendered display equations usable in the narrow sidebar. */
+.claudian-message-content .math-block,
+.claudian-message-content mjx-container[display="true"],
+.claudian-message-content .MathJax_Display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
