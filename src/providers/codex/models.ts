@@ -25,6 +25,7 @@ export interface CodexDiscoveredModel {
   serviceTiers: CodexModelServiceTier[];
   defaultServiceTier: string | null;
   inputModalities: Array<'text' | 'image'>;
+  contextWindow?: number;
   isDefault: boolean;
 }
 
@@ -157,6 +158,11 @@ export function normalizeCodexDiscoveredModels(value: unknown): CodexDiscoveredM
     const defaultServiceTier = normalizeNonEmptyString(entry.defaultServiceTier);
 
     seen.add(model);
+    const contextWindow = typeof entry.contextWindow === 'number'
+      && Number.isFinite(entry.contextWindow)
+      && entry.contextWindow > 0
+      ? entry.contextWindow
+      : undefined;
     models.push({
       model,
       displayName: normalizeNonEmptyString(entry.displayName) ?? formatCodexModelLabel(model),
@@ -166,6 +172,7 @@ export function normalizeCodexDiscoveredModels(value: unknown): CodexDiscoveredM
       serviceTiers,
       defaultServiceTier,
       inputModalities: normalizeInputModalities(entry.inputModalities),
+      ...(contextWindow !== undefined ? { contextWindow } : {}),
       isDefault: entry.isDefault === true,
     });
   }

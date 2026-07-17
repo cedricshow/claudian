@@ -48,7 +48,7 @@ const CODEX_PERMISSION_MODE_TOGGLE: ProviderPermissionModeToggleConfig = {
 const DEFAULT_SERVICE_TIER_VALUE = 'default';
 const DEFAULT_SERVICE_TIER_LABEL = 'Standard';
 
-const DEFAULT_CONTEXT_WINDOW = 200_000;
+const DEFAULT_CONTEXT_WINDOW = 258_400;
 
 function getVisibleDiscoveredModels(settings: Record<string, unknown>) {
   const codexSettings = getCodexProviderSettings(settings);
@@ -111,8 +111,25 @@ export const codexChatUIConfig: ProviderChatUIConfig = {
     return model ? getCodexDefaultReasoningEffort(model) : DEFAULT_REASONING_VALUE;
   },
 
-  getContextWindowSize(): number {
-    return DEFAULT_CONTEXT_WINDOW;
+  getContextWindowSize(
+    modelId: string,
+    customLimits?: Record<string, number>,
+    settings?: Record<string, unknown>,
+  ): number {
+    const runtimeModelId = toCodexRuntimeModelId(modelId);
+    const customContextWindow = customLimits?.[runtimeModelId];
+    if (
+      typeof customContextWindow === 'number'
+      && Number.isFinite(customContextWindow)
+      && customContextWindow > 0
+    ) {
+      return customContextWindow;
+    }
+    const model = findCodexModel(
+      getCodexProviderSettings(settings ?? {}).discoveredModels,
+      runtimeModelId,
+    );
+    return model?.contextWindow ?? customLimits?.[modelId] ?? DEFAULT_CONTEXT_WINDOW;
   },
 
   isDefaultModel(model: string): boolean {

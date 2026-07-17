@@ -1,4 +1,7 @@
+import { spawn } from 'child_process';
+
 import type { ProviderHost } from '../../../core/providers/ProviderHost';
+import { resolveWindowsCmdShimSpawnSpec } from '../../../utils/windowsCmdShim';
 import {
   type CodexDiscoveredModel,
   normalizeCodexDiscoveredModels,
@@ -10,6 +13,8 @@ import {
   resolveCodexAppServerLaunchSpec,
 } from './codexAppServerSupport';
 import type { ModelListResult } from './codexAppServerTypes';
+import { CODEX_APP_SERVER_ARGS } from './CodexLaunchSpecBuilder';
+import type { CodexLaunchSpec } from './codexLaunchTypes';
 import { CodexRpcTransport } from './CodexRpcTransport';
 
 export type CodexModelDiscoveryResult =
@@ -28,6 +33,90 @@ export interface CodexModelDiscoveryServiceLike {
 }
 
 const MODEL_LIST_PAGE_SIZE = 100;
+const CODEX_MODEL_CATALOG_MAX_BYTES = 5 * 1024 * 1024;
+const CODEX_MODEL_CATALOG_TIMEOUT_MS = 30_000;
+
+/**
+ * Reads per-model context windows from `codex debug models`; the app-server
+ * model/list response does not expose them.
+ */
+function discoverCodexModelContextWindows(
+  launchSpec: CodexLaunchSpec,
+): Promise<Map<string, number>> {
+  return new Promise(resolve => {
+    const debugLaunchSpec: CodexLaunchSpec = {
+      ...launchSpec,
+      args: [
+        ...launchSpec.args.slice(0, -CODEX_APP_SERVER_ARGS.length),
+        'debug',
+        'models',
+      ],
+    };
+    const resolvedSpawnSpec = resolveWindowsCmdShimSpawnSpec(debugLaunchSpec);
+    const proc = spawn(resolvedSpawnSpec.command, resolvedSpawnSpec.args, {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: debugLaunchSpec.spawnCwd,
+      env: debugLaunchSpec.env,
+      windowsHide: true,
+      ...(resolvedSpawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
+    });
+
+    let stdout = '';
+    let settled = false;
+    const finish = (result: Map<string, number>) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    const timer = setTimeout(() => {
+      proc.kill('SIGKILL');
+      finish(new Map());
+    }, CODEX_MODEL_CATALOG_TIMEOUT_MS);
+
+    proc.stdout?.on('data', (chunk: Buffer | string) => {
+      if (stdout.length >= CODEX_MODEL_CATALOG_MAX_BYTES) return;
+      stdout += Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+      if (stdout.length > CODEX_MODEL_CATALOG_MAX_BYTES) {
+        stdout = stdout.slice(0, CODEX_MODEL_CATALOG_MAX_BYTES);
+      }
+    });
+    proc.on('error', () => finish(new Map()));
+    proc.on('close', code => {
+      if (code !== 0) {
+        finish(new Map());
+        return;
+      }
+      try {
+        const parsed: unknown = JSON.parse(stdout);
+        const models = Array.isArray((parsed as { models?: unknown })?.models)
+          ? (parsed as { models: unknown[] }).models
+          : [];
+        finish(new Map(models.flatMap((entry): Array<[string, number]> => {
+          const record = entry as { slug?: unknown; context_window?: unknown; effective_context_window_percent?: unknown } | null;
+          const model = typeof record?.slug === 'string' ? record.slug.trim() : '';
+          const contextWindow = record?.context_window;
+          const effectivePercent = record?.effective_context_window_percent;
+          const effectiveContextWindow = typeof contextWindow === 'number'
+            && Number.isFinite(contextWindow)
+            && contextWindow > 0
+            ? Math.floor(contextWindow * (
+              typeof effectivePercent === 'number'
+                && Number.isFinite(effectivePercent)
+                && effectivePercent > 0
+                && effectivePercent <= 100
+                ? effectivePercent
+                : 100
+            ) / 100)
+            : 0;
+          return model && effectiveContextWindow > 0 ? [[model, effectiveContextWindow]] : [];
+        })));
+      } catch {
+        finish(new Map());
+      }
+    });
+  });
+}
 
 export class CodexModelDiscoveryService implements CodexModelDiscoveryServiceLike {
   constructor(private readonly plugin: ProviderHost) {}
@@ -112,9 +201,23 @@ export class CodexModelDiscoveryService implements CodexModelDiscoveryServiceLik
         }
       } while (cursor);
 
+      const contextWindows = await discoverCodexModelContextWindows(launchSpec);
+      const entriesWithContextWindows = contextWindows.size === 0
+        ? entries
+        : entries.map(entry => {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+            return entry;
+          }
+          const record = entry as Record<string, unknown>;
+          const model = typeof record.model === 'string'
+            ? record.model
+            : typeof record.id === 'string' ? record.id : '';
+          const contextWindow = contextWindows.get(model);
+          return contextWindow ? { ...record, contextWindow } : entry;
+        });
       return {
         kind: 'completed',
-        models: normalizeCodexDiscoveredModels(entries),
+        models: normalizeCodexDiscoveredModels(entriesWithContextWindows),
       };
     } catch (error) {
       if (signal?.aborted) {
