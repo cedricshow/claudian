@@ -394,8 +394,25 @@ describe('CodexChatUIConfig', () => {
   });
 
   describe('getContextWindowSize', () => {
-    it('should return 200000 for all models', () => {
-      expect(codexChatUIConfig.getContextWindowSize(TEST_CODEX_MODEL)).toBe(200_000);
+    it('falls back to 258400 when nothing is discovered', () => {
+      expect(codexChatUIConfig.getContextWindowSize(TEST_CODEX_MODEL)).toBe(258_400);
+    });
+
+    it('prefers a custom limit for the runtime model id', () => {
+      expect(codexChatUIConfig.getContextWindowSize(
+        TEST_CODEX_MODEL,
+        { [TEST_CODEX_MODEL]: 400_000 },
+      )).toBe(400_000);
+    });
+
+    it('uses the discovered per-model context window', () => {
+      const settings = withDiscoveredModels();
+      const providerConfigs = settings.providerConfigs as Record<string, { discoveredModels: Array<Record<string, unknown>> }>;
+      const discovered = providerConfigs.codex.discoveredModels
+        .find(model => model.model === TEST_CODEX_MODEL);
+      discovered!.contextWindow = 272_000;
+
+      expect(codexChatUIConfig.getContextWindowSize(TEST_CODEX_MODEL, undefined, settings)).toBe(272_000);
     });
   });
 
