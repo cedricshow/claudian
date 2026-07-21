@@ -11,6 +11,7 @@ import {
   resolveConversationModel,
 } from '../../../core/providers/conversationModel';
 import { getEnabledProviderForModel, getProviderForModel } from '../../../core/providers/modelRouting';
+import { getProviderConfig } from '../../../core/providers/providerConfig';
 import { ProviderRegistry } from '../../../core/providers/ProviderRegistry';
 import { ProviderSettingsCoordinator } from '../../../core/providers/ProviderSettingsCoordinator';
 import { ProviderWorkspaceRegistry } from '../../../core/providers/ProviderWorkspaceRegistry';
@@ -112,15 +113,37 @@ function resolveBlankTabModel(
   providerId?: ProviderId,
 ): string {
   const settings = plugin.settings as unknown as Record<string, unknown>;
+  const targetProviderId = providerId && ProviderRegistry.isEnabled(providerId, settings)
+    ? providerId
+    : ProviderRegistry.resolveSettingsProviderId(settings);
+
+  // Provider-configured default takes priority over the last-used projection.
+  const preferredModel = getNewTabDefaultModel(settings, targetProviderId);
+  if (preferredModel) {
+    return preferredModel;
+  }
+
   if (!providerId) {
     return settings.model as string;
   }
 
-  const targetProviderId = ProviderRegistry.isEnabled(providerId, settings)
-    ? providerId
-    : ProviderRegistry.resolveSettingsProviderId(settings);
   const snapshot = ProviderSettingsCoordinator.getProviderSettingsSnapshot(settings, targetProviderId);
   return snapshot.model as string;
+}
+
+/**
+ * Explicit "new tab default model" from provider config (empty = last used).
+ * Invalid or stale values (e.g. a removed custom model) are ignored.
+ */
+function getNewTabDefaultModel(
+  settings: Record<string, unknown>,
+  providerId: ProviderId,
+): string | null {
+  const raw = getProviderConfig(settings, providerId).newTabDefaultModel;
+  if (typeof raw !== 'string' || !raw.trim()) {
+    return null;
+  }
+  return normalizeProviderModelSelection(providerId, settings, raw.trim());
 }
 
 export interface TabCreateOptions {
