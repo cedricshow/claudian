@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import type { McpServerManager } from '../../../core/mcp/McpServerManager';
+import type { ProviderRateLimitState } from '../../../core/providers/rateLimits';
 import type {
   ProviderCapabilities,
   ProviderChatUIConfig,
@@ -1348,6 +1349,65 @@ export class InputToolbarLayoutController {
   }
 }
 
+/**
+ * Account-level plan rate-limit gauge (Anthropic 5h / Codex weekly windows).
+ * Shares the ContextUsageMeter look; shows the most-constrained window's
+ * percentage and lists every window + its reset time in the tooltip.
+ */
+export class RateLimitMeter {
+  private container: HTMLElement;
+  private meter: ContextUsageMeter;
+
+  constructor(parentEl: HTMLElement) {
+    this.container = parentEl.createDiv({ cls: 'claudian-ratelimit-meter-wrap' });
+    this.meter = new ContextUsageMeter(this.container);
+    this.getMeterEl()?.addClass('claudian-ratelimit-meter');
+  }
+
+  private getMeterEl(): HTMLElement | null {
+    return this.container.querySelector('.claudian-context-meter');
+  }
+
+  update(state: ProviderRateLimitState | null): void {
+    const meterEl = this.getMeterEl();
+    if (!state || state.windows.length === 0 || !meterEl) {
+      meterEl?.addClass('claudian-hidden');
+      return;
+    }
+
+    const maxPercent = Math.max(...state.windows.map(w => w.usedPercent));
+    // Drive the shared gauge; contextTokens just needs to be > 0 to show it.
+    this.meter.update({
+      inputTokens: 0,
+      contextWindow: 100,
+      contextTokens: 1,
+      percentage: maxPercent,
+    });
+
+    const lines = state.windows.map((window) => {
+      const reset = window.resetsAt !== undefined
+        ? ` · resets ${this.formatResetTime(window.resetsAt)}`
+        : '';
+      return `${window.label}: ${window.usedPercent}%${reset}`;
+    });
+    meterEl.setAttribute('data-tooltip', ['Plan usage', ...lines].join('\n'));
+  }
+
+  private formatResetTime(resetsAt: number): string {
+    const reset = new Date(resetsAt);
+    const now = new Date();
+    const sameDay = reset.getFullYear() === now.getFullYear()
+      && reset.getMonth() === now.getMonth()
+      && reset.getDate() === now.getDate();
+    const time = reset.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (sameDay) {
+      return time;
+    }
+    const day = reset.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' });
+    return `${day} ${time}`;
+  }
+}
+
 export function createInputToolbar(
   parentEl: HTMLElement,
   callbacks: ToolbarCallbacks
@@ -1357,6 +1417,7 @@ export function createInputToolbar(
   thinkingBudgetSelector: ThinkingBudgetSelector;
   contextUsageMeter: ContextUsageMeter | null;
   layoutController: InputToolbarLayoutController;
+  rateLimitMeter: RateLimitMeter | null;
   externalContextSelector: ExternalContextSelector;
   mcpServerSelector: McpServerSelector;
   permissionToggle: PermissionToggle;
@@ -1366,6 +1427,7 @@ export function createInputToolbar(
   const thinkingBudgetSelector = new ThinkingBudgetSelector(parentEl, callbacks);
   const serviceTierToggle = new ServiceTierToggle(parentEl, callbacks);
   const contextUsageMeter = new ContextUsageMeter(parentEl);
+  const rateLimitMeter = new RateLimitMeter(parentEl);
   const externalContextSelector = new ExternalContextSelector(parentEl, callbacks);
   const mcpServerSelector = new McpServerSelector(parentEl);
   const permissionToggle = new PermissionToggle(parentEl, callbacks);
@@ -1379,6 +1441,7 @@ export function createInputToolbar(
     serviceTierToggle,
     contextUsageMeter,
     layoutController,
+    rateLimitMeter,
     externalContextSelector,
     mcpServerSelector,
     permissionToggle,

@@ -27,6 +27,7 @@ import type {
   ModelSelector,
   ModeSelector,
   PermissionToggle,
+  RateLimitMeter,
   ServiceTierToggle,
   ThinkingBudgetSelector,
 } from '../ui/InputToolbar';
@@ -141,6 +142,7 @@ export interface TabUIComponents {
   instructionModeManager: InstructionModeManager | null;
   bangBashModeManager: BangBashModeManager | null;
   contextUsageMeter: ContextUsageMeter | null;
+  rateLimitMeter: RateLimitMeter | null;
   statusPanel: StatusPanel | null;
   navigationSidebar: NavigationSidebar | null;
 }
