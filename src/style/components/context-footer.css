@@ -84,6 +84,9 @@
 .claudian-ratelimit-meter::after {
   white-space: pre-line;
   text-align: start;
+  width: max-content;
+  max-width: 280px;
+  line-height: 1.5;
 }
 
 .claudian-ratelimit-meter .claudian-meter-fill {
