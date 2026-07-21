@@ -14,6 +14,7 @@ import { getProviderConfig } from '../../../core/providers/providerConfig';
 import { ProviderRegistry } from '../../../core/providers/ProviderRegistry';
 import { ProviderSettingsCoordinator } from '../../../core/providers/ProviderSettingsCoordinator';
 import { ProviderWorkspaceRegistry } from '../../../core/providers/ProviderWorkspaceRegistry';
+import { providerRateLimitStore } from '../../../core/providers/rateLimits';
 import type {
   ProviderCapabilities,
   ProviderChatUIConfig,
@@ -432,6 +433,13 @@ function applyProviderUIGating(tab: TabData, plugin: FeatureHost): void {
 
   tab.ui.imageContextManager?.setEnabled(capabilities.supportsImageAttachments);
   tab.ui.contextUsageMeter?.update(tab.state.usage);
+  updateTabRateLimitMeter(tab, plugin);
+}
+
+function updateTabRateLimitMeter(tab: TabData, plugin: FeatureHost): void {
+  tab.ui.rateLimitMeter?.update(
+    providerRateLimitStore.get(getTabProviderId(tab, plugin)),
+  );
 }
 
 export function refreshTabWorkspaceServices(tab: TabData, plugin: FeatureHost): void {
@@ -640,6 +648,7 @@ export function createTab(options: TabCreateOptions): TabData {
       instructionModeManager: null,
       bangBashModeManager: null,
       contextUsageMeter: null,
+      rateLimitMeter: null,
       statusPanel: null,
       navigationSidebar: null,
     },
@@ -1095,10 +1104,20 @@ function initializeInputToolbar(
   tab.ui.modeSelector = toolbarComponents.modeSelector;
   tab.ui.thinkingBudgetSelector = toolbarComponents.thinkingBudgetSelector;
   tab.ui.contextUsageMeter = toolbarComponents.contextUsageMeter;
+  tab.ui.rateLimitMeter = toolbarComponents.rateLimitMeter;
   tab.ui.externalContextSelector = toolbarComponents.externalContextSelector;
   tab.ui.mcpServerSelector = toolbarComponents.mcpServerSelector;
   tab.ui.permissionToggle = toolbarComponents.permissionToggle;
   tab.ui.serviceTierToggle = toolbarComponents.serviceTierToggle;
+
+  // Account-level plan usage gauge: seed from the shared store and follow updates
+  // for whichever provider this tab is currently on.
+  updateTabRateLimitMeter(tab, plugin);
+  dom.eventCleanups.push(providerRateLimitStore.subscribe((providerId) => {
+    if (providerId === getTabProviderId(tab, plugin)) {
+      updateTabRateLimitMeter(tab, plugin);
+    }
+  }));
 
   tab.ui.mcpServerSelector.setMcpManager(getProviderMcpManager(getTabProviderId(tab, plugin)));
 

@@ -1,3 +1,4 @@
+import { providerRateLimitStore } from '../../../core/providers/rateLimits';
 import type { ChatTurnMetadata } from '../../../core/runtime/types';
 import type { StreamChunk, UsageInfo } from '../../../core/types';
 import { extractCodexUserVisibleText, joinCodexUserTextParts } from '../codexUserText';
@@ -37,6 +38,7 @@ import type {
   UserMessageItem,
   WebSearchItem,
 } from './codexAppServerTypes';
+import { codexRateLimitsToWindows } from './codexRateLimits';
 
 type ChunkEmitter = (chunk: StreamChunk) => void;
 type TurnMetadataListener = (update: Partial<ChatTurnMetadata>) => void;
@@ -210,6 +212,13 @@ export class CodexNotificationRouter {
       case 'thread/tokenUsage/updated':
         this.onTokenUsageUpdated(params as TokenUsageUpdatedNotification);
         break;
+      case 'account/rateLimits/updated': {
+        const windows = codexRateLimitsToWindows(params);
+        if (windows.length > 0) {
+          providerRateLimitStore.update('codex', windows);
+        }
+        break;
+      }
       case 'turn/plan/updated':
         this.onPlanUpdated(params as TurnPlanUpdatedNotification);
         break;

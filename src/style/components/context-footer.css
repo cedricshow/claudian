@@ -74,3 +74,30 @@
 .claudian-context-meter.warning .claudian-context-meter-percent {
   color: #E57373;
 }
+
+/* Plan rate-limit gauge (Anthropic 5h / Codex weekly) — rides the context-meter
+   structure with its own accent + a multi-line tooltip. */
+.claudian-ratelimit-meter-wrap {
+  display: contents;
+}
+
+.claudian-ratelimit-meter::after {
+  white-space: pre-line;
+  text-align: start;
+}
+
+.claudian-ratelimit-meter .claudian-meter-fill {
+  stroke: var(--color-cyan, var(--interactive-accent));
+}
+
+.claudian-ratelimit-meter .claudian-context-meter-percent {
+  color: var(--color-cyan, var(--interactive-accent));
+}
+
+.claudian-ratelimit-meter.warning .claudian-meter-fill {
+  stroke: #E57373;
+}
+
+.claudian-ratelimit-meter.warning .claudian-context-meter-percent {
+  color: #E57373;
+}

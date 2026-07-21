@@ -66,10 +66,10 @@ function discoverCodexModelContextWindows(
     const finish = (result: Map<string, number>) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       resolve(result);
     };
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       proc.kill('SIGKILL');
       finish(new Map());
     }, CODEX_MODEL_CATALOG_TIMEOUT_MS);

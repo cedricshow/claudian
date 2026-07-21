@@ -10,6 +10,7 @@ import {
 import { getProviderSettingsSnapshotWithModel } from '../../../core/providers/conversationModel';
 import type { ProviderHost } from '../../../core/providers/ProviderHost';
 import { ProviderSettingsCoordinator } from '../../../core/providers/ProviderSettingsCoordinator';
+import { providerRateLimitStore } from '../../../core/providers/rateLimits';
 import type { ProviderCapabilities, ProviderId } from '../../../core/providers/types';
 import type { ChatRuntime } from '../../../core/runtime/ChatRuntime';
 import type {
@@ -72,6 +73,7 @@ import type {
 import { CodexDynamicToolRegistry } from './CodexDynamicToolRegistry';
 import type { CodexLaunchSpec } from './codexLaunchTypes';
 import { CodexNotificationRouter } from './CodexNotificationRouter';
+import { codexRateLimitsToWindows } from './codexRateLimits';
 import { CodexRpcTransport } from './CodexRpcTransport';
 import { type CodexRuntimeContext, createCodexRuntimeContext } from './CodexRuntimeContext';
 import { CodexServerRequestRouter } from './CodexServerRequestRouter';
@@ -955,6 +957,38 @@ export class CodexChatRuntime implements ChatRuntime {
     this.dynamicToolRegistry.register(workspaceDependencyTool);
     this.serverRequestRouter.setDynamicToolRegistry(this.dynamicToolRegistry);
     this.clientConfigKey = clientConfigKey;
+    this.refreshAccountRateLimits();
+  }
+
+  /**
+   * Pulls the account rate-limit snapshot (5h/weekly windows) once after the
+   * app-server starts; live updates then arrive via `account/rateLimits/updated`.
+   * The server may respond empty right after initialize, so retry once shortly
+   * after. Best-effort: experimental API, silent on failure.
+   */
+  private refreshAccountRateLimits(attempt = 0): void {
+    const transport = this.transport;
+    if (!transport) {
+      return;
+    }
+    void transport.request<unknown>('account/rateLimits/read', {})
+      .then((result) => {
+        const windows = codexRateLimitsToWindows(result);
+        if (windows.length > 0) {
+          providerRateLimitStore.update('codex', windows);
+          return;
+        }
+        if (attempt === 0) {
+          window.setTimeout(() => {
+            if (this.transport === transport) {
+              this.refreshAccountRateLimits(1);
+            }
+          }, 3000);
+        }
+      })
+      .catch(() => {
+        // Experimental API; ignore failures.
+      });
   }
 
   private async startThread(
@@ -997,6 +1031,7 @@ export class CodexChatRuntime implements ChatRuntime {
       'item/reasoning/summaryTextDelta',
       'item/reasoning/summaryPartAdded',
       'thread/tokenUsage/updated',
+      'account/rateLimits/updated',
       'turn/plan/updated',
       'turn/completed',
       'error',

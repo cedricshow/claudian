@@ -26,6 +26,7 @@ import { Notice } from 'obsidian';
 import type { McpServerManager } from '../../../core/mcp/McpServerManager';
 import type { ProviderHost } from '../../../core/providers/ProviderHost';
 import { ProviderSettingsCoordinator } from '../../../core/providers/ProviderSettingsCoordinator';
+import { providerRateLimitStore } from '../../../core/providers/rateLimits';
 import type {
   AppAgentManager,
   AppPluginManager,
@@ -100,6 +101,7 @@ import {
   QueryOptionsBuilder,
   type QueryOptionsContext,
 } from './ClaudeQueryOptionsBuilder';
+import { claudeRateLimitEventToWindow, claudeUsageResponseToWindows } from './claudeRateLimits';
 import { executeClaudeRewind } from './ClaudeRewindService';
 import { SessionManager } from './ClaudeSessionManager';
 import {
@@ -210,6 +212,8 @@ export class ClaudianService implements ChatRuntime {
   private streamTransformState = createTransformStreamState();
   private usageTransformState = createTransformUsageState();
   private modelNoticeState = createModelNoticeState();
+  private planRateLimitRefresh: { query: Query; at: number } | null = null;
+  private static readonly PLAN_RATE_LIMIT_REFRESH_MS = 5 * 60 * 1000;
 
   private toProviderSessionMissingChunk(error: unknown): (StreamChunk & { type: 'error' }) | null {
     if (!isSessionMissingError(error, this.sessionManager.getSessionId() ?? undefined)) {
@@ -349,6 +353,56 @@ export class ClaudianService implements ChatRuntime {
     };
     this.bufferedUsageChunk = nextChunk;
     return nextChunk;
+  }
+
+  /** Feeds `rate_limit_event` SDK messages into the shared rate-limit store. */
+  private noteRateLimitMessage(message: SDKMessage): void {
+    if ((message as { type?: string }).type !== 'rate_limit_event') {
+      return;
+    }
+    const info = (message as unknown as { rate_limit_info?: unknown }).rate_limit_info;
+    const window = claudeRateLimitEventToWindow(info);
+    if (window) {
+      providerRateLimitStore.update('claude', [window]);
+    }
+  }
+
+  /**
+   * Pulls plan rate-limit windows (5h / weekly) via the SDK's experimental
+   * usage control request. Best-effort: feature-detected, throttled per query,
+   * and silent on failure — push events remain the primary source.
+   */
+  private refreshPlanRateLimits(): void {
+    const query = this.persistentQuery;
+    if (!query || typeof query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET !== 'function') {
+      return;
+    }
+    const now = Date.now();
+    if (
+      this.planRateLimitRefresh
+      && this.planRateLimitRefresh.query === query
+      && now - this.planRateLimitRefresh.at < ClaudianService.PLAN_RATE_LIMIT_REFRESH_MS
+    ) {
+      return;
+    }
+    this.planRateLimitRefresh = { query, at: now };
+
+    let request: ReturnType<Query['usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET']>;
+    try {
+      request = query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET();
+    } catch {
+      return;
+    }
+    void request
+      .then((response) => {
+        const windows = claudeUsageResponseToWindows(response);
+        if (windows.length > 0) {
+          providerRateLimitStore.update('claude', windows);
+        }
+      })
+      .catch(() => {
+        // Experimental API; ignore failures.
+      });
   }
 
   private refreshAuthoritativeContextWindow(): Promise<void> {
@@ -998,6 +1052,8 @@ export class ClaudianService implements ChatRuntime {
     // Note: Session expiration errors are handled in catch blocks (queryViaSDK, handleAbort)
     // The SDK throws errors as exceptions, not as message types
 
+    this.noteRateLimitMessage(message);
+
     // Safe to use last handler - design guarantees single handler at a time
     const handler = this.responseHandlers[this.responseHandlers.length - 1];
     // Transform SDK message to StreamChunks
@@ -1519,6 +1575,7 @@ export class ClaudianService implements ChatRuntime {
     }
 
     void this.refreshAuthoritativeContextWindow();
+    this.refreshPlanRateLimits();
 
     const message = this.buildSDKUserMessage(prompt, images);
 
@@ -1752,6 +1809,8 @@ export class ClaudianService implements ChatRuntime {
           await response.interrupt();
           break;
         }
+
+        this.noteRateLimitMessage(message);
 
         for (const event of transformSDKMessage(message, this.getTransformOptions(selectedModel, streamState, usageState, modelNoticeState))) {
           this.noteVisibleStreamContent(message, event, {
