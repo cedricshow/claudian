@@ -84,6 +84,7 @@ import {
 import type { TransformEvent } from '../sdk/types';
 import { getClaudeProviderSettings } from '../settings';
 import {
+  createModelNoticeState,
   createTransformStreamState,
   createTransformUsageState,
   transformSDKMessage,
@@ -208,6 +209,7 @@ export class ClaudianService implements ChatRuntime {
   private bufferedUsageChunk: StreamChunk & { type: 'usage' } | null = null;
   private streamTransformState = createTransformStreamState();
   private usageTransformState = createTransformUsageState();
+  private modelNoticeState = createModelNoticeState();
 
   private toProviderSessionMissingChunk(error: unknown): (StreamChunk & { type: 'error' }) | null {
     if (!isSessionMissingError(error, this.sessionManager.getSessionId() ?? undefined)) {
@@ -750,6 +752,7 @@ export class ClaudianService implements ChatRuntime {
     this.cachedSdkCommands = [];
     this.streamTransformState.clearAll();
     this.usageTransformState.clear();
+    this.modelNoticeState.clear();
     this._autoTurnBuffer = [];
     this._autoTurnSawStreamText = false;
     this._autoTurnSawStreamThinking = false;
@@ -965,6 +968,7 @@ export class ClaudianService implements ChatRuntime {
     modelOverride?: string,
     streamState = this.streamTransformState,
     usageState = this.usageTransformState,
+    modelNoticeState = this.modelNoticeState,
   ) {
     const settings = this.getScopedSettings();
     const intendedModel = toClaudeRuntimeModelId(modelOverride ?? settings.model);
@@ -978,6 +982,7 @@ export class ClaudianService implements ChatRuntime {
       authoritativeContextWindow,
       streamState,
       usageState,
+      modelNoticeState,
     };
   }
 
@@ -1732,6 +1737,7 @@ export class ClaudianService implements ChatRuntime {
     let sawStreamThinking = false;
     const streamState = createTransformStreamState();
     const usageState = createTransformUsageState();
+    const modelNoticeState = createModelNoticeState();
     try {
       const agentQuery = await loadClaudeAgentQuery();
       if (ctx.abortController?.signal.aborted) {
@@ -1747,7 +1753,7 @@ export class ClaudianService implements ChatRuntime {
           break;
         }
 
-        for (const event of transformSDKMessage(message, this.getTransformOptions(selectedModel, streamState, usageState))) {
+        for (const event of transformSDKMessage(message, this.getTransformOptions(selectedModel, streamState, usageState, modelNoticeState))) {
           this.noteVisibleStreamContent(message, event, {
             onText: () => {
               sawStreamText = true;

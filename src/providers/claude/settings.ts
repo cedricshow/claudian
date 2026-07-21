@@ -24,6 +24,8 @@ export interface ClaudeProviderSettings {
   enableBangBash: boolean;
   customModels: string;
   lastModel: string;
+  /** Model preselected for new blank tabs; '' falls back to the last-used model. */
+  newTabDefaultModel: string;
   modelEnvironmentType: ClaudeModelEnvironmentType | '';
   titleModelEnvironmentType: ClaudeModelEnvironmentType | '';
   environmentVariables: string;
@@ -39,6 +41,7 @@ export const DEFAULT_CLAUDE_PROVIDER_SETTINGS: Readonly<ClaudeProviderSettings> 
   enableBangBash: false,
   customModels: '',
   lastModel: 'haiku',
+  newTabDefaultModel: '',
   modelEnvironmentType: '',
   titleModelEnvironmentType: '',
   environmentVariables: '',
@@ -110,6 +113,8 @@ export function getClaudeProviderSettings(
     lastModel: (config.lastModel as string | undefined)
       ?? (settings.lastClaudeModel as string | undefined)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.lastModel,
+    newTabDefaultModel: (config.newTabDefaultModel as string | undefined)
+      ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.newTabDefaultModel,
     modelEnvironmentType: normalizeClaudeModelEnvironmentType(config.modelEnvironmentType),
     titleModelEnvironmentType: normalizeClaudeModelEnvironmentType(
       config.titleModelEnvironmentType,

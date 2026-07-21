@@ -178,6 +178,27 @@ export const claudeSettingsTabRenderer: ProviderSettingsTabRenderer = {
     new Setting(container).setName(t('settings.models')).setHeading();
 
     new Setting(container)
+      .setName('New tab default model')
+      .setDesc('Model preselected when opening a new tab. Leave on last used to keep the previous behavior.')
+      .addDropdown((dropdown) => {
+        dropdown.addOption('', 'Last used');
+        for (const option of claudeChatUIConfig.getModelOptions(settingsBag)) {
+          dropdown.addOption(option.value, option.label);
+        }
+        const savedValue = claudeSettings.newTabDefaultModel;
+        dropdown.setValue(
+          savedValue && claudeChatUIConfig.getModelOptions(settingsBag).some(o => o.value === savedValue)
+            ? savedValue
+            : '',
+        );
+        dropdown.onChange(async (value) => {
+          await context.plugin.mutateSettings((settings) => {
+            updateClaudeProviderSettings(settings, { newTabDefaultModel: value });
+          });
+        });
+      });
+
+    new Setting(container)
       .setName(t('settings.customModels.name'))
       .setDesc(t('settings.customModels.desc'))
       .addTextArea((text) => {

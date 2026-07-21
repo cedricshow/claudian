@@ -345,6 +345,7 @@ export default class ClaudianPlugin extends Plugin {
     const existingView = this.getView();
     if (existingView) {
       await existingView.createNewTab();
+      this.focusActiveTabInput(existingView);
       return;
     }
 
@@ -357,10 +358,27 @@ export default class ClaudianPlugin extends Plugin {
     // A cold-open view creates its initial tab during restore. Avoid stacking
     // an extra blank tab on top when there was no prior layout to restore.
     if (restoredTabCount === 0) {
+      this.focusActiveTabInput(view);
       return;
     }
 
     await view.createNewTab();
+    this.focusActiveTabInput(view);
+  }
+
+  /** Best-effort focus of the active tab's chat input (tab may still be restoring on cold open). */
+  private focusActiveTabInput(view: ClaudianView): void {
+    const focus = (): boolean => {
+      const inputEl = view.getTabManager?.()?.getActiveTab()?.dom.inputEl;
+      if (!inputEl) {
+        return false;
+      }
+      inputEl.focus();
+      return true;
+    };
+    if (!focus()) {
+      window.setTimeout(() => { focus(); }, 250);
+    }
   }
 
   async loadSettings(options: { deferNonRestoredSessionMetadata?: boolean } = {}) {
