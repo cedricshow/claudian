@@ -10,6 +10,10 @@ import {
   type ClaudeModelEnvironmentType,
   isClaudeModelEnvironmentType,
 } from './modelTiers';
+import {
+  type ClaudeResolvedModelIds,
+  normalizeClaudeResolvedModelIds,
+} from './resolvedModels';
 
 export const CLAUDE_SAFE_MODES = ['acceptEdits', 'auto', 'default'] as const;
 export type ClaudeSafeMode = typeof CLAUDE_SAFE_MODES[number];
@@ -26,6 +30,8 @@ export interface ClaudeProviderSettings {
   lastModel: string;
   /** Model preselected for new blank tabs; '' falls back to the last-used model. */
   newTabDefaultModel: string;
+  /** Concrete model ids each selection last resolved to, learned from responses. */
+  resolvedModelIds: ClaudeResolvedModelIds;
   modelEnvironmentType: ClaudeModelEnvironmentType | '';
   titleModelEnvironmentType: ClaudeModelEnvironmentType | '';
   environmentVariables: string;
@@ -42,6 +48,7 @@ export const DEFAULT_CLAUDE_PROVIDER_SETTINGS: Readonly<ClaudeProviderSettings> 
   customModels: '',
   lastModel: 'haiku',
   newTabDefaultModel: '',
+  resolvedModelIds: {},
   modelEnvironmentType: '',
   titleModelEnvironmentType: '',
   environmentVariables: '',
@@ -115,6 +122,7 @@ export function getClaudeProviderSettings(
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.lastModel,
     newTabDefaultModel: (config.newTabDefaultModel as string | undefined)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.newTabDefaultModel,
+    resolvedModelIds: normalizeClaudeResolvedModelIds(config.resolvedModelIds),
     modelEnvironmentType: normalizeClaudeModelEnvironmentType(config.modelEnvironmentType),
     titleModelEnvironmentType: normalizeClaudeModelEnvironmentType(
       config.titleModelEnvironmentType,

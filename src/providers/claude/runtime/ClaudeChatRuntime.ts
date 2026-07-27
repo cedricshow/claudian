@@ -102,6 +102,7 @@ import {
   type QueryOptionsContext,
 } from './ClaudeQueryOptionsBuilder';
 import { claudeRateLimitEventToWindow, claudeUsageResponseToWindows } from './claudeRateLimits';
+import { ClaudeResolvedModelRecorder } from './claudeResolvedModelRecorder';
 import { executeClaudeRewind } from './ClaudeRewindService';
 import { SessionManager } from './ClaudeSessionManager';
 import {
@@ -213,6 +214,7 @@ export class ClaudianService implements ChatRuntime {
   private streamTransformState = createTransformStreamState();
   private usageTransformState = createTransformUsageState();
   private modelNoticeState = createModelNoticeState();
+  private readonly resolvedModelRecorder: ClaudeResolvedModelRecorder;
   private planRateLimitRefresh: { query: Query; at: number } | null = null;
   private static readonly PLAN_RATE_LIMIT_REFRESH_MS = 5 * 60 * 1000;
 
@@ -239,6 +241,7 @@ export class ClaudianService implements ChatRuntime {
 
   constructor(plugin: ProviderHost, services: ClaudeRuntimeServices | McpServerManager) {
     this.plugin = plugin;
+    this.resolvedModelRecorder = new ClaudeResolvedModelRecorder(plugin);
     const legacyPlugin = this.getLegacyPluginDeps();
 
     if ('mcpManager' in services) {
@@ -1039,6 +1042,9 @@ export class ClaudianService implements ChatRuntime {
       streamState,
       usageState,
       modelNoticeState,
+      onResolvedModel: (actualModel: string) => {
+        this.resolvedModelRecorder.record(intendedModel, actualModel);
+      },
     };
   }
 

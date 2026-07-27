@@ -7,6 +7,11 @@ import {
 import { formatCustomModelLabel } from './modelLabels';
 import { encodeClaudeModelSelectionId, toClaudeRuntimeModelId } from './modelSelection';
 import { isClaudeModelTier } from './modelTiers';
+import {
+  type ClaudeResolvedModelIds,
+  claudeResolvedModelKey,
+  findClaudeResolvedModel,
+} from './resolvedModels';
 import { getClaudeProviderSettings } from './settings';
 import { DEFAULT_CLAUDE_MODELS, normalizeLegacyClaudeModelAlias } from './types/models';
 
@@ -51,17 +56,42 @@ function normalizeCustomModelAliases(value: unknown): Record<string, string> {
   return aliases;
 }
 
+/**
+ * Annotates an option with the model id it currently resolves to.
+ *
+ * Only worth showing when it differs from the option's own value: for an
+ * explicit `claude-opus-5` selection the label already is the id, and repeating
+ * it adds noise. For aliases (`opus`) it is the whole point.
+ */
+function withResolvedModelDetail(
+  option: ClaudeModelOption,
+  resolvedModelIds: ClaudeResolvedModelIds,
+): ClaudeModelOption {
+  const resolved = findClaudeResolvedModel(resolvedModelIds, option.value);
+  if (!resolved) {
+    return option;
+  }
+
+  const selectionId = claudeResolvedModelKey(option.value);
+  if (selectionId === claudeResolvedModelKey(resolved.modelId)) {
+    return option;
+  }
+
+  return { ...option, detail: resolved.modelId };
+}
+
 export function getClaudeModelOptions(settings: Record<string, unknown>): ClaudeModelOption[] {
   const customModelAliases = normalizeCustomModelAliases(settings.customModelAliases);
   const customModels = getModelsFromEnvironment(
     getRuntimeEnvironmentVariables(settings, 'claude'),
     customModelAliases,
   );
+  const resolvedModelIds = getClaudeProviderSettings(settings).resolvedModelIds;
   if (customModels.length > 0) {
-    return customModels.map((model) => ({
+    return customModels.map((model) => withResolvedModelDetail({
       ...model,
       value: encodeClaudeModelSelectionId(model.value),
-    }));
+    }, resolvedModelIds));
   }
 
   const claudeSettings = getClaudeProviderSettings(settings);
@@ -85,7 +115,7 @@ export function getClaudeModelOptions(settings: Record<string, unknown>): Claude
     });
   }
 
-  return models;
+  return models.map(model => withResolvedModelDetail(model, resolvedModelIds));
 }
 
 export function findClaudeModelOption(

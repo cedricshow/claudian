@@ -122,6 +122,13 @@ export class ModelSelector {
     }
     const labelEl = this.buttonEl.createSpan({ cls: 'claudian-model-label' });
     labelEl.setText(displayModel?.label || 'Unknown');
+
+    // Surface the resolved id without needing to open the dropdown.
+    if (displayModel?.detail) {
+      this.buttonEl.setAttribute('title', `${displayModel.label} · ${displayModel.detail}`);
+    } else {
+      this.buttonEl.removeAttribute('title');
+    }
   }
 
   renderOptions() {
@@ -155,8 +162,12 @@ export class ModelSelector {
         });
       }
       option.createSpan({ text: model.label });
-      if (model.description) {
-        option.setAttribute('title', model.description);
+      if (model.detail) {
+        option.createSpan({ cls: 'claudian-model-option-detail', text: model.detail });
+      }
+      const tooltip = [model.description, model.detail].filter(Boolean).join('\n');
+      if (tooltip) {
+        option.setAttribute('title', tooltip);
       }
 
       option.addEventListener('click', (e) => {

@@ -216,6 +216,11 @@ export interface ProviderUIOption {
   value: string;
   label: string;
   description?: string;
+  /**
+   * Secondary line rendered under the label, for facts the label can't carry —
+   * e.g. the concrete model id an alias currently resolves to.
+   */
+  detail?: string;
   /** Optional group label for visual separators in dropdowns. */
   group?: string;
   /** Per-option icon override (e.g. when mixing providers in a single dropdown). */

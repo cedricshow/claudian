@@ -95,6 +95,24 @@
   color: var(--text-normal);
 }
 
+/*
+ * Concrete model id behind an alias. Right-aligned so the labels stay the
+ * scannable column and the id reads as reference detail beside them.
+ */
+.claudian-model-option-detail {
+  margin-left: auto;
+  padding-left: 10px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-faint);
+  font-family: var(--font-monospace);
+}
+
+.claudian-model-option.selected .claudian-model-option-detail {
+  color: var(--claudian-brand);
+  opacity: 0.75;
+}
+
 .claudian-model-option.selected {
   background: rgba(var(--claudian-brand-rgb), 0.15);
   color: var(--claudian-brand);

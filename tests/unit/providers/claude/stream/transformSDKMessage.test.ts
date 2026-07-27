@@ -1902,6 +1902,61 @@ describe('transformSDKMessage', () => {
     });
   });
 
+  describe('resolved model reporting', () => {
+    const assistantWithModel = (model: string, extra: Record<string, unknown> = {}) => msg({
+      type: 'assistant',
+      ...extra,
+      message: {
+        model,
+        content: [{ type: 'text', text: 'Hello' }],
+      },
+    });
+
+    /** Consumes the stream; these cases assert on the callback, not the chunks. */
+    const drain = (
+      message: Parameters<typeof transformSDKMessage>[0],
+      options: Parameters<typeof transformSDKMessage>[1],
+    ): number => [...transformSDKMessage(message, options)].length;
+
+    it('reports the concrete model id an alias resolved to', () => {
+      const onResolvedModel = jest.fn();
+      drain(assistantWithModel('claude-opus-5'), { intendedModel: 'opus', onResolvedModel });
+
+      expect(onResolvedModel).toHaveBeenCalledWith('claude-opus-5');
+    });
+
+    it('reports without needing a model notice state', () => {
+      const onResolvedModel = jest.fn();
+      drain(assistantWithModel('claude-sonnet-5'), { intendedModel: 'sonnet', onResolvedModel });
+
+      expect(onResolvedModel).toHaveBeenCalledWith('claude-sonnet-5');
+    });
+
+    it('does not report a fallback model as the resolution of the selection', () => {
+      const onResolvedModel = jest.fn();
+      drain(assistantWithModel('claude-opus-4-8'), { intendedModel: 'fable', onResolvedModel });
+
+      expect(onResolvedModel).not.toHaveBeenCalled();
+    });
+
+    it('ignores synthetic model ids', () => {
+      const onResolvedModel = jest.fn();
+      drain(assistantWithModel('<synthetic>'), { intendedModel: 'opus', onResolvedModel });
+
+      expect(onResolvedModel).not.toHaveBeenCalled();
+    });
+
+    it('ignores subagent assistant messages', () => {
+      const onResolvedModel = jest.fn();
+      drain(
+        assistantWithModel('claude-opus-5', { parent_tool_use_id: 'task-1' }),
+        { intendedModel: 'opus', onResolvedModel },
+      );
+
+      expect(onResolvedModel).not.toHaveBeenCalled();
+    });
+  });
+
   describe('error messages', () => {
     it('yields error event from assistant message with error field', () => {
       const message = msg({

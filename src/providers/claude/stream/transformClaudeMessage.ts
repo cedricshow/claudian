@@ -94,6 +94,13 @@ export interface TransformOptions {
   usageState?: TransformUsageState;
   /** Tracks which fallback model the user was already notified about. */
   modelNoticeState?: ModelNoticeState;
+  /**
+   * Receives the concrete model id the API reported, but only when it is the
+   * model the user selected. Fallback responses are deliberately withheld: they
+   * say what answered *this* turn, not what the selection resolves to, and
+   * recording them would make the picker claim e.g. Fable is Opus.
+   */
+  onResolvedModel?: (actualModel: string) => void;
 }
 
 export interface MessageUsage {
@@ -386,6 +393,36 @@ function actualModelMatchesIntended(actualModel: string, intendedModel: string):
   return matchClaudeModelSignature(actualSignature, intendedSignature, { ignoreIs1M: true });
 }
 
+/**
+ * Reports the model that actually answered so the picker can show what a
+ * selection resolves to *today*. Aliases are re-pointed server-side on release
+ * day, so the response is the only trustworthy source.
+ */
+function reportResolvedModel(actualModel: unknown, options?: TransformOptions): void {
+  const onResolvedModel = options?.onResolvedModel;
+  const intendedModel = options?.intendedModel;
+  if (
+    typeof actualModel !== 'string'
+    || !actualModel.trim()
+    || !onResolvedModel
+    || !intendedModel
+  ) {
+    return;
+  }
+
+  // `<synthetic>` and friends are emitted for local/error turns, not by a model.
+  if (actualModel.startsWith('<')) {
+    return;
+  }
+
+  // A fallback response answers for this turn only — see onResolvedModel docs.
+  if (!actualModelMatchesIntended(actualModel, intendedModel)) {
+    return;
+  }
+
+  onResolvedModel(actualModel.trim());
+}
+
 function maybeEmitModelNotice(actualModel: unknown, options?: TransformOptions): StreamChunk | null {
   const state = options?.modelNoticeState;
   const intendedModel = options?.intendedModel;
@@ -498,10 +535,9 @@ export function* transformSDKMessage(
       // Safety-filter fallback (e.g. Fable → Opus) silently swaps the model;
       // surface it so the UI's model label doesn't lie about who answered.
       if (parentToolUseId === null) {
-        const modelNotice = maybeEmitModelNotice(
-          (message.message as { model?: unknown } | undefined)?.model,
-          options,
-        );
+        const actualModel = (message.message as { model?: unknown } | undefined)?.model;
+        reportResolvedModel(actualModel, options);
+        const modelNotice = maybeEmitModelNotice(actualModel, options);
         if (modelNotice) {
           yield modelNotice;
         }
