@@ -497,6 +497,25 @@ describe('ClaudeSettingsTab', () => {
     expect(mockSaveSettings).toHaveBeenCalledTimes(1);
   });
 
+  it('persists the Claude-only workflow search limit and workflow approval setting', async () => {
+    const plugin = createPlugin();
+    const context = createContext(plugin);
+
+    claudeSettingsTabRenderer.render(createContainer(), context);
+
+    const workflowSearchLimit = findSetting('settings.workflowSearchLimit.name').textComponents[0];
+    const workflowApproval = findSetting('settings.requireWorkflowApproval.name').toggleComponents[0];
+
+    expect(workflowSearchLimit.value).toBe('60');
+    expect(workflowApproval.value).toBe(true);
+
+    await workflowSearchLimit.onChangeCallback?.('80');
+    await workflowApproval.onChangeCallback?.(false);
+
+    expect(plugin.settings.providerConfigs.claude.workflowSearchLimit).toBe(80);
+    expect(plugin.settings.providerConfigs.claude.requireWorkflowApproval).toBe(false);
+  });
+
   it('reconciles removed custom models on blur and clears stale title model selections', async () => {
     const plugin = createPlugin({
       titleGenerationModel: 'claude-opus-4-6',

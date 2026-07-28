@@ -151,6 +151,26 @@ describe('runColdStartQuery', () => {
       expect(opts?.allowDangerouslySkipPermissions).toBe(true);
     });
 
+    it('uses the Claude-only workflow search limit for the child process', async () => {
+      sdkMock.setMockMessages([]);
+
+      await runColdStartQuery(
+        createConfig({
+          providerSettings: {
+            model: 'claude-sonnet-4-5',
+            thinkingBudget: 'off',
+            effortLevel: 'medium',
+            providerConfigs: {
+              claude: { workflowSearchLimit: 80 },
+            },
+          },
+        }),
+        'hi',
+      );
+
+      expect(sdkMock.getLastOptions()?.env?.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION).toBe('80');
+    });
+
     it('passes hooks to SDK', async () => {
       const hooks = { PreToolUse: [{ hooks: [jest.fn()] }] };
       sdkMock.setMockMessages([]);

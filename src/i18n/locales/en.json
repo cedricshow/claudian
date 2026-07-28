@@ -267,6 +267,14 @@
       "name": "Enable Chrome extension",
       "desc": "Allow Claude to interact with Chrome via the claude-in-chrome extension. Requires the extension to be installed. Requires session restart."
     },
+    "workflowSearchLimit": {
+      "name": "Workflow web-search limit",
+      "desc": "Maximum WebSearch calls available to a Claude Code dynamic workflow in Claudian. 0 disables workflow web searches. Direct Claude Code is unchanged; restart the chat session after changing this value."
+    },
+    "requireWorkflowApproval": {
+      "name": "Confirm before dynamic workflows",
+      "desc": "Require approval before Claude starts a native Workflow that can launch parallel subagents."
+    },
     "enableBangBash": {
       "name": "Enable bash mode (!)",
       "desc": "Type ! on empty input to enter bash mode. Runs commands directly via Node.js child_process. Requires view reopen.",

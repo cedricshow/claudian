@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import type { McpServerManager } from '../../../core/mcp/McpServerManager';
-import type { ProviderRateLimitState } from '../../../core/providers/rateLimits';
+import type { ProviderRateLimitState, RateLimitWindowInfo } from '../../../core/providers/rateLimits';
 import type {
   ProviderCapabilities,
   ProviderChatUIConfig,
@@ -1361,47 +1361,107 @@ export class InputToolbarLayoutController {
 }
 
 /**
+ * Window display order for the rate-limit gauge: shortest window first, so the
+ * default selection is the Anthropic 5h window rather than whichever window
+ * happens to be the most used.
+ */
+const RATE_LIMIT_WINDOW_ORDER = ['five_hour', 'seven_day', 'seven_day_opus', 'seven_day_sonnet'];
+
+function rateLimitWindowRank(id: string): number {
+  const index = RATE_LIMIT_WINDOW_ORDER.indexOf(id);
+  return index === -1 ? RATE_LIMIT_WINDOW_ORDER.length : index;
+}
+
+/**
+ * Which window the gauge is currently showing, shared across every tab/view so
+ * the choice survives re-renders and tab switches. `null` = follow the default
+ * (shortest window available).
+ */
+let selectedRateLimitWindowId: string | null = null;
+
+/** Test-only reset of the shared gauge selection. */
+export function resetRateLimitMeterSelection(): void {
+  selectedRateLimitWindowId = null;
+}
+
+/**
  * Account-level plan rate-limit gauge (Anthropic 5h / Codex weekly windows).
- * Shares the ContextUsageMeter look; shows the most-constrained window's
- * percentage and lists every window + its reset time in the tooltip.
+ * Shares the ContextUsageMeter look; shows one window at a time — the 5h window
+ * by default, click to cycle — and lists every window + reset time in the
+ * tooltip.
  */
 export class RateLimitMeter {
   private container: HTMLElement;
   private meter: ContextUsageMeter;
+  private lastState: ProviderRateLimitState | null = null;
 
   constructor(parentEl: HTMLElement) {
     this.container = parentEl.createDiv({ cls: 'claudian-ratelimit-meter-wrap' });
     this.meter = new ContextUsageMeter(this.container);
-    this.getMeterEl()?.addClass('claudian-ratelimit-meter');
+    const meterEl = this.getMeterEl();
+    meterEl?.addClass('claudian-ratelimit-meter');
+    meterEl?.addEventListener('click', () => {
+      this.cycleWindow();
+    });
   }
 
   private getMeterEl(): HTMLElement | null {
     return this.container.querySelector('.claudian-context-meter');
   }
 
+  /** Windows in stable display order (5h first, then weekly, then the rest). */
+  private orderedWindows(state: ProviderRateLimitState): RateLimitWindowInfo[] {
+    return [...state.windows].sort((a, b) => rateLimitWindowRank(a.id) - rateLimitWindowRank(b.id));
+  }
+
+  private cycleWindow(): void {
+    if (!this.lastState || this.lastState.windows.length < 2) {
+      return;
+    }
+    const windows = this.orderedWindows(this.lastState);
+    const current = windows.findIndex(w => w.id === selectedRateLimitWindowId);
+    const next = windows[(current + 1) % windows.length];
+    selectedRateLimitWindowId = next ? next.id : null;
+    this.update(this.lastState);
+  }
+
   update(state: ProviderRateLimitState | null): void {
     const meterEl = this.getMeterEl();
+    this.lastState = state;
     if (!state || state.windows.length === 0 || !meterEl) {
       meterEl?.addClass('claudian-hidden');
       return;
     }
 
-    const maxPercent = Math.max(...state.windows.map(w => w.usedPercent));
+    const windows = this.orderedWindows(state);
+    const active = windows.find(w => w.id === selectedRateLimitWindowId) ?? windows[0];
+    if (!active) {
+      meterEl.addClass('claudian-hidden');
+      return;
+    }
+
     // Drive the shared gauge; contextTokens just needs to be > 0 to show it.
     this.meter.update({
       inputTokens: 0,
       contextWindow: 100,
       contextTokens: 1,
-      percentage: maxPercent,
+      percentage: active.usedPercent,
     });
+    const percentEl = meterEl.querySelector('.claudian-context-meter-percent');
+    if (percentEl) {
+      percentEl.textContent = `${active.label} ${active.usedPercent}%`;
+    }
 
-    const lines = state.windows.map((window) => {
+    const lines = windows.map((window) => {
       const reset = window.resetsAt !== undefined
         ? ` · resets ${this.formatResetTime(window.resetsAt)}`
         : '';
-      return `${window.label}: ${window.usedPercent}%${reset}`;
+      const marker = window.id === active.id ? '▸ ' : '   ';
+      return `${marker}${window.label}: ${window.usedPercent}%${reset}`;
     });
-    meterEl.setAttribute('data-tooltip', ['Plan usage', ...lines].join('\n'));
+    const hint = windows.length > 1 ? ['', 'Click to switch window'] : [];
+    meterEl.setAttribute('data-tooltip', ['Plan usage', ...lines, ...hint].join('\n'));
+    meterEl.toggleClass('claudian-ratelimit-meter-clickable', windows.length > 1);
   }
 
   private formatResetTime(resetsAt: number): string {

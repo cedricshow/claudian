@@ -26,6 +26,10 @@ export interface ClaudeProviderSettings {
   loadUserSettings: boolean;
   enableChrome: boolean;
   enableBangBash: boolean;
+  /** Claudian-only ceiling for Claude Code WebSearch calls within a workflow. */
+  workflowSearchLimit: number;
+  /** Require an explicit confirmation before a native Claude Code workflow starts. */
+  requireWorkflowApproval: boolean;
   customModels: string;
   lastModel: string;
   /** Model preselected for new blank tabs; '' falls back to the last-used model. */
@@ -45,6 +49,8 @@ export const DEFAULT_CLAUDE_PROVIDER_SETTINGS: Readonly<ClaudeProviderSettings> 
   loadUserSettings: true,
   enableChrome: false,
   enableBangBash: false,
+  workflowSearchLimit: 60,
+  requireWorkflowApproval: true,
   customModels: '',
   lastModel: 'haiku',
   newTabDefaultModel: '',
@@ -72,6 +78,12 @@ function normalizeHostnameCliPaths(value: unknown): HostnameCliPaths {
 function normalizeClaudeSafeMode(value: unknown): ClaudeSafeMode | undefined {
   return (CLAUDE_SAFE_MODES as readonly unknown[]).includes(value)
     ? value as ClaudeSafeMode
+    : undefined;
+}
+
+function normalizeWorkflowSearchLimit(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+    ? value
     : undefined;
 }
 
@@ -115,6 +127,10 @@ export function getClaudeProviderSettings(
     enableBangBash: (config.enableBangBash as boolean | undefined)
       ?? (settings.enableBangBash as boolean | undefined)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.enableBangBash,
+    workflowSearchLimit: normalizeWorkflowSearchLimit(config.workflowSearchLimit)
+      ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.workflowSearchLimit,
+    requireWorkflowApproval: (config.requireWorkflowApproval as boolean | undefined)
+      ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.requireWorkflowApproval,
     customModels: (config.customModels as string | undefined)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.customModels,
     lastModel: (config.lastModel as string | undefined)

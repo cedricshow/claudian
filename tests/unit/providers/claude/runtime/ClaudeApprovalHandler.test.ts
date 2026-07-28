@@ -11,6 +11,7 @@ function createDeps(decision: 'allow' | 'allow-always') {
     resolveSDKPermissionMode: () => 'default' as const,
     syncPermissionMode: jest.fn(),
     notifyAlwaysAppliedOnce: jest.fn(),
+    requireWorkflowApproval: () => false,
   };
 }
 
@@ -76,5 +77,31 @@ describe('createClaudeApprovalCallback', () => {
       interrupt: true,
       message: 'User abandoned the plan.',
     });
+  });
+
+  it('requires an explicit one-time approval before starting a workflow', async () => {
+    const approveWorkflow = jest.fn().mockResolvedValue('allow');
+    const deps = {
+      ...createDeps('allow'),
+      getApprovalCallback: () => approveWorkflow,
+      requireWorkflowApproval: () => true,
+    };
+    const callback = createClaudeApprovalCallback(deps);
+
+    await expect(callback('Workflow', { script: 'agent("research")' }, options)).resolves.toEqual({
+      behavior: 'allow',
+      updatedInput: { script: 'agent("research")' },
+    });
+    expect(approveWorkflow).toHaveBeenCalledWith(
+      'Workflow',
+      { script: 'agent("research")' },
+      expect.stringContaining('dynamic workflow'),
+      expect.objectContaining({
+        decisionOptions: expect.arrayContaining([
+          expect.objectContaining({ decision: 'allow' }),
+          expect.objectContaining({ decision: 'deny' }),
+        ]),
+      }),
+    );
   });
 });

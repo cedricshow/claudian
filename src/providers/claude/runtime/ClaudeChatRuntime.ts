@@ -2081,6 +2081,9 @@ export class ClaudianService implements ChatRuntime {
       notifyAlwaysAppliedOnce: () => {
         new Notice('Always approval could only be applied once because no permission scope was available.');
       },
+      requireWorkflowApproval: () => (
+        getClaudeProviderSettings(this.getScopedSettings()).requireWorkflowApproval
+      ),
     });
   }
 

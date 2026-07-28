@@ -13,6 +13,7 @@ import {
   TOOL_ASK_USER_QUESTION,
   TOOL_EXIT_PLAN_MODE,
   TOOL_SKILL,
+  TOOL_WORKFLOW,
 } from '../../../core/tools/toolNames';
 import type {
   ApprovalDecision,
@@ -31,6 +32,7 @@ export interface ClaudeApprovalHandlerDeps {
   resolveSDKPermissionMode: (mode: PermissionMode) => SDKPermissionMode;
   syncPermissionMode: (mode: PermissionMode, sdkMode: SDKPermissionMode) => void;
   notifyAlwaysAppliedOnce: () => void;
+  requireWorkflowApproval: () => boolean;
 }
 
 export function createClaudeApprovalCallback(
@@ -46,6 +48,52 @@ export function createClaudeApprovalCallback(
         return {
           behavior: 'deny',
           message: `Tool "${toolName}" is not allowed for this query.${allowedList}`,
+        };
+      }
+    }
+
+    if (toolName === TOOL_WORKFLOW && deps.requireWorkflowApproval()) {
+      const approvalCallback = deps.getApprovalCallback();
+      if (!approvalCallback) {
+        return { behavior: 'deny', message: 'No approval handler available.' };
+      }
+
+      try {
+        const decision = await approvalCallback(
+          toolName,
+          input,
+          'Start a dynamic workflow. It may launch parallel subagents and consume substantial plan usage.',
+          {
+            decisionOptions: [
+              {
+                label: 'Start workflow',
+                description: 'Run the workflow with the configured Claudian search budget.',
+                value: 'start-workflow',
+                decision: 'allow',
+              },
+              {
+                label: 'Cancel',
+                description: 'Keep the workflow from starting.',
+                value: 'cancel-workflow',
+                decision: 'deny',
+              },
+            ],
+          },
+        );
+
+        if (decision === 'allow' || decision === 'allow-always') {
+          return { behavior: 'allow', updatedInput: input };
+        }
+        return {
+          behavior: 'deny',
+          message: decision === 'cancel' ? 'User cancelled.' : 'User declined the workflow.',
+          interrupt: decision === 'cancel',
+        };
+      } catch (error) {
+        return {
+          behavior: 'deny',
+          message: `Failed to get workflow approval: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          interrupt: true,
         };
       }
     }

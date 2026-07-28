@@ -18,6 +18,7 @@ export const TOOL_TODO_WRITE = 'TodoWrite' as const;
 export const TOOL_TOOL_SEARCH = 'ToolSearch' as const;
 export const TOOL_WEB_FETCH = 'WebFetch' as const;
 export const TOOL_WEB_SEARCH = 'WebSearch' as const;
+export const TOOL_WORKFLOW = 'Workflow' as const;
 export const TOOL_WRITE = 'Write' as const;
 
 export const TOOL_ENTER_PLAN_MODE = 'EnterPlanMode' as const;

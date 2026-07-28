@@ -109,6 +109,7 @@ export interface PersistentQueryConfig {
   claudeCliPath: string;
   enableChrome: boolean;
   enableAutoMode: boolean;
+  workflowSearchLimit: number;
 }
 
 export interface SessionState {

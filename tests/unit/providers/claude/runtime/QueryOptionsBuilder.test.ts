@@ -77,6 +77,7 @@ function createMockPersistentQueryConfig(
     claudeCliPath: '/mock/claude',
     enableChrome: false,
     enableAutoMode: false,
+    workflowSearchLimit: 60,
     ...overrides,
   };
 }
@@ -176,6 +177,13 @@ describe('QueryOptionsBuilder', () => {
     it('returns true when externalContextPaths is added', () => {
       const currentConfig = createMockPersistentQueryConfig({ externalContextPaths: ['/path/a'] });
       const newConfig = { ...currentConfig, externalContextPaths: ['/path/a', '/path/b'] };
+      expect(QueryOptionsBuilder.needsRestart(currentConfig, newConfig)).toBe(true);
+    });
+
+    it('returns true when the workflow search limit changes', () => {
+      const currentConfig = createMockPersistentQueryConfig();
+      const newConfig = { ...currentConfig, workflowSearchLimit: 100 };
+
       expect(QueryOptionsBuilder.needsRestart(currentConfig, newConfig)).toBe(true);
     });
 
@@ -303,6 +311,21 @@ describe('QueryOptionsBuilder', () => {
   });
 
   describe('buildPersistentQueryOptions', () => {
+    it('overrides the Claude Code workflow search limit for Claudian sessions', () => {
+      const ctx = {
+        ...createMockContext({
+          settings: createMockSettings({
+            providerConfigs: { claude: { workflowSearchLimit: 80 } },
+          }),
+        }),
+        abortController: new AbortController(),
+      };
+
+      const options = QueryOptionsBuilder.buildPersistentQueryOptions(ctx);
+
+      expect(options.env?.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION).toBe('80');
+    });
+
     it('sets yolo mode options correctly', () => {
       const ctx = {
         ...createMockContext(),

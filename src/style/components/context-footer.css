@@ -89,6 +89,10 @@
   line-height: 1.5;
 }
 
+.claudian-ratelimit-meter-clickable {
+  cursor: pointer;
+}
+
 .claudian-ratelimit-meter .claudian-meter-fill {
   stroke: var(--color-cyan, var(--interactive-accent));
 }
