@@ -267,6 +267,14 @@
       "name": "Chrome拡張機能を有効化",
       "desc": "claude-in-chrome拡張機能を通じてClaudeがChromeと連携できるようにします。拡張機能のインストールが必要です。セッションの再起動が必要です。"
     },
+    "workflowSearchLimit": {
+      "name": "Workflow のウェブ検索上限",
+      "desc": "Claudian 内で Claude Code の動的ワークフローが使用できる WebSearch 呼び出しの最大回数。0 にするとワークフローのウェブ検索を無効にします。Claude Code を直接使用する場合は影響しません。変更後はチャットセッションを再起動してください。"
+    },
+    "requireWorkflowApproval": {
+      "name": "動的ワークフローの実行前に確認する",
+      "desc": "並列サブエージェントを起動しうるネイティブ Workflow を Claude が開始する前に、承認を必須にします。"
+    },
     "enableBangBash": {
       "name": "bash モード (!) を有効化",
       "desc": "入力欄が空の状態で ! を入力すると bash モードに入ります。Node.js の child_process 経由でコマンドを直接実行します。ビューの再オープンが必要です。",

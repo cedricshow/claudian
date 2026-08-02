@@ -267,6 +267,14 @@
       "name": "Chrome-Erweiterung aktivieren",
       "desc": "Erlaubt Claude die Interaktion mit Chrome über die claude-in-chrome-Erweiterung. Die Erweiterung muss installiert sein. Erfordert Neustart der Sitzung."
     },
+    "workflowSearchLimit": {
+      "name": "Websuche-Limit für Workflows",
+      "desc": "Maximale Anzahl von WebSearch-Aufrufen, die einem dynamischen Claude-Code-Workflow in Claudian zur Verfügung stehen. 0 deaktiviert die Websuche in Workflows. Die direkte Nutzung von Claude Code bleibt unverändert; starten Sie die Chat-Sitzung nach einer Änderung dieses Werts neu."
+    },
+    "requireWorkflowApproval": {
+      "name": "Vor dynamischen Workflows bestätigen",
+      "desc": "Erfordert eine Genehmigung, bevor Claude einen nativen Workflow startet, der parallele Subagenten starten kann."
+    },
     "enableBangBash": {
       "name": "Bash-Modus (!) aktivieren",
       "desc": "Gib ! in ein leeres Eingabefeld ein, um den Bash-Modus zu starten. Führt Befehle direkt über Node.js child_process aus. Die Ansicht muss neu geöffnet werden.",
