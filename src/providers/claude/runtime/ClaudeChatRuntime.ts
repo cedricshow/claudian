@@ -75,6 +75,8 @@ import { CLAUDE_PROVIDER_CAPABILITIES } from '../capabilities';
 import { loadSubagentFinalResult, loadSubagentToolCalls } from '../history/ClaudeHistoryStore';
 import { loadClaudeAgentQuery } from '../loadClaudeAgentSdk';
 import { toClaudeRuntimeModelId } from '../modelSelection';
+import { ClaudeTaskToolNormalizer } from '../normalization/ClaudeTaskToolNormalizer';
+import { normalizeTaskToolChunk } from '../normalization/taskToolChunkNormalization';
 import { encodeClaudeTurn } from '../prompt/ClaudeTurnEncoder';
 import {
   isAsyncSubagentCompletion,
@@ -212,6 +214,7 @@ export class ClaudianService implements ChatRuntime {
   private turnMetadata: ChatTurnMetadata = {};
   private bufferedUsageChunk: StreamChunk & { type: 'usage' } | null = null;
   private streamTransformState = createTransformStreamState();
+  private taskToolNormalizer = new ClaudeTaskToolNormalizer();
   private usageTransformState = createTransformUsageState();
   private modelNoticeState = createModelNoticeState();
   private readonly resolvedModelRecorder: ClaudeResolvedModelRecorder;
@@ -810,6 +813,7 @@ export class ClaudianService implements ChatRuntime {
     this.cachedSdkCommands = [];
     this.hasCachedSdkCommandSnapshot = false;
     this.streamTransformState.clearAll();
+    this.taskToolNormalizer.reset();
     this.usageTransformState.clear();
     this.modelNoticeState.clear();
     this._autoTurnBuffer = [];
@@ -1049,6 +1053,26 @@ export class ClaudianService implements ChatRuntime {
   }
 
   /**
+   * Wraps transformSDKMessage, folding Claude's incremental task tools
+   * (TaskCreate/TaskGet/TaskList/TaskUpdate) into TodoWrite-shaped chunks via
+   * normalizeTaskToolChunk. Backport of upstream c59fbcd6 (#1019), re-sited
+   * here because ClaudeExecutionEventNormalizer does not exist on this branch.
+   */
+  private *transformSDKMessageNormalized(
+    message: SDKMessage,
+    options: Parameters<typeof transformSDKMessage>[1],
+    taskToolNormalizer: ClaudeTaskToolNormalizer,
+  ): Generator<TransformEvent> {
+    for (const event of transformSDKMessage(message, options)) {
+      if (isStreamChunk(event)) {
+        yield* normalizeTaskToolChunk(event, taskToolNormalizer);
+      } else {
+        yield event;
+      }
+    }
+  }
+
+  /**
    * Routes an SDK message to the active response handler.
    *
    * Design: Only one handler exists at a time because MessageChannel enforces
@@ -1065,7 +1089,7 @@ export class ClaudianService implements ChatRuntime {
     // Safe to use last handler - design guarantees single handler at a time
     const handler = this.responseHandlers[this.responseHandlers.length - 1];
     // Transform SDK message to StreamChunks
-    for (const event of transformSDKMessage(message, this.getTransformOptions())) {
+    for (const event of this.transformSDKMessageNormalized(message, this.getTransformOptions(), this.taskToolNormalizer)) {
       if (sourceQuery && this.persistentQuery !== sourceQuery) return;
 
       this.noteVisibleStreamContent(message, event, {
@@ -1801,6 +1825,7 @@ export class ClaudianService implements ChatRuntime {
     let sawStreamText = false;
     let sawStreamThinking = false;
     const streamState = createTransformStreamState();
+    const taskToolNormalizer = new ClaudeTaskToolNormalizer();
     const usageState = createTransformUsageState();
     const modelNoticeState = createModelNoticeState();
     try {
@@ -1820,7 +1845,7 @@ export class ClaudianService implements ChatRuntime {
 
         this.noteRateLimitMessage(message);
 
-        for (const event of transformSDKMessage(message, this.getTransformOptions(selectedModel, streamState, usageState, modelNoticeState))) {
+        for (const event of this.transformSDKMessageNormalized(message, this.getTransformOptions(selectedModel, streamState, usageState, modelNoticeState), taskToolNormalizer)) {
           this.noteVisibleStreamContent(message, event, {
             onText: () => {
               sawStreamText = true;
