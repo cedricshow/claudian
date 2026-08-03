@@ -128,6 +128,7 @@ export default class ClaudianPlugin extends Plugin {
   private sessionMetadataLoadTimer: number | null = null;
   private remainingSessionMetadataLoad: Promise<void> | null = null;
   private isUnloading = false;
+  private lastActiveView: ClaudianView | null = null;
 
   async onload() {
     StartupProfiler.startOnload();
@@ -143,6 +144,15 @@ export default class ClaudianPlugin extends Plugin {
         (leaf) => new ClaudianView(leaf, this)
       );
       registerFileMenu(this);
+
+      this.registerEvent(
+        this.app.workspace.on('active-leaf-change', (leaf) => {
+          const view = leaf?.view;
+          if (isClaudianView(view)) {
+            this.lastActiveView = view;
+          }
+        })
+      );
 
       this.addRibbonIcon('bot', 'Open Claudian', () => {
         void this.activateView();
@@ -256,6 +266,27 @@ export default class ClaudianPlugin extends Plugin {
           return true;
         },
       });
+
+      // Direct-switch commands for the first N tabs (left-to-right order).
+      // No default hotkeys: users bind their own in the Obsidian Hotkeys pane.
+      for (let position = 1; position <= 5; position++) {
+        this.addCommand({
+          id: `switch-to-tab-${position}`,
+          name: `Switch to tab ${position}`,
+          checkCallback: (checking: boolean) => {
+            const tabManager = this.getLastActiveView()?.getTabManager();
+            if (!tabManager) return false;
+
+            const tab = tabManager.getAllTabs()[position - 1];
+            if (!tab) return false;
+
+            if (!checking) {
+              void tabManager.switchToTab(tab.id);
+            }
+            return true;
+          },
+        });
+      }
 
       this.addCommand({
         id: 'copy-startup-diagnostics',
@@ -1253,6 +1284,15 @@ export default class ClaudianPlugin extends Plugin {
   getView(): ClaudianView | null {
     const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_CLAUDIAN);
     return leaves.map(leaf => leaf.view).find(isClaudianView) ?? null;
+  }
+
+  /** The Claudian view the user most recently interacted with, if still open. */
+  getLastActiveView(): ClaudianView | null {
+    const views = this.getAllViews();
+    if (this.lastActiveView && views.includes(this.lastActiveView)) {
+      return this.lastActiveView;
+    }
+    return views[0] ?? null;
   }
 
   getAllViews(): ClaudianView[] {
