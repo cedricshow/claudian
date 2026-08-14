@@ -78,6 +78,7 @@ function createMockPersistentQueryConfig(
     enableChrome: false,
     enableAutoMode: false,
     workflowSearchLimit: 60,
+    workflowSubagentLimit: 40,
     ...overrides,
   };
 }
