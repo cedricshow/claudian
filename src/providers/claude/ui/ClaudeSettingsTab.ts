@@ -192,6 +192,24 @@ export const claudeSettingsTabRenderer: ProviderSettingsTabRenderer = {
       });
 
     new Setting(container)
+      .setName(t('settings.workflowSubagentLimit.name'))
+      .setDesc(t('settings.workflowSubagentLimit.desc'))
+      .addText((text) => {
+        text
+          .setPlaceholder('40')
+          .setValue(String(claudeSettings.workflowSubagentLimit))
+          .onChange(async (value) => {
+            const trimmed = value.trim();
+            if (!trimmed) return;
+            const limit = Number(trimmed);
+            if (!Number.isInteger(limit) || limit < 0) return;
+            await context.plugin.mutateSettings((settings) => {
+              updateClaudeProviderSettings(settings, { workflowSubagentLimit: limit });
+            });
+          });
+      });
+
+    new Setting(container)
       .setName(t('settings.requireWorkflowApproval.name'))
       .setDesc(t('settings.requireWorkflowApproval.desc'))
       .addToggle((toggle) =>

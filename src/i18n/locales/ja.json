@@ -271,6 +271,10 @@
       "name": "Workflow のウェブ検索上限",
       "desc": "Claudian 内で Claude Code の動的ワークフローが使用できる WebSearch 呼び出しの最大回数。0 にするとワークフローのウェブ検索を無効にします。Claude Code を直接使用する場合は影響しません。変更後はチャットセッションを再起動してください。"
     },
+    "workflowSubagentLimit": {
+      "name": "ワークフローのサブエージェント上限",
+      "desc": "Claudian で Claude Code セッションが起動できるサブエージェントの最大数。0 にするとサブエージェントを無効にします。Claude Code を直接使う場合は影響しません。変更後はチャットセッションを再起動してください。"
+    },
     "requireWorkflowApproval": {
       "name": "動的ワークフローの実行前に確認する",
       "desc": "並列サブエージェントを起動しうるネイティブ Workflow を Claude が開始する前に、承認を必須にします。"

@@ -110,6 +110,7 @@ export interface PersistentQueryConfig {
   enableChrome: boolean;
   enableAutoMode: boolean;
   workflowSearchLimit: number;
+  workflowSubagentLimit: number;
 }
 
 export interface SessionState {

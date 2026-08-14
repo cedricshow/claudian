@@ -88,6 +88,7 @@ export async function runColdStartQuery(
       ...process.env,
       ...customEnv,
       CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION: String(claudeSettings.workflowSearchLimit),
+      CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION: String(claudeSettings.workflowSubagentLimit),
       PATH: enhancedPath,
     },
     permissionMode: 'bypassPermissions',

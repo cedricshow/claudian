@@ -271,6 +271,10 @@
       "name": "Workflow 웹 검색 제한",
       "desc": "Claudian에서 Claude Code 동적 워크플로가 사용할 수 있는 WebSearch 호출의 최대 횟수입니다. 0으로 설정하면 워크플로 웹 검색이 비활성화됩니다. Claude Code를 직접 사용할 때는 영향이 없습니다. 변경 후에는 채팅 세션을 다시 시작하세요."
     },
+    "workflowSubagentLimit": {
+      "name": "워크플로 서브에이전트 한도",
+      "desc": "Claudian에서 Claude Code 세션이 실행할 수 있는 서브에이전트의 최대 개수입니다. 0이면 서브에이전트를 사용하지 않습니다. Claude Code를 직접 사용할 때는 영향이 없습니다. 값을 변경한 후에는 채팅 세션을 다시 시작하세요."
+    },
     "requireWorkflowApproval": {
       "name": "동적 워크플로 실행 전 확인",
       "desc": "병렬 서브에이전트를 실행할 수 있는 네이티브 Workflow를 Claude가 시작하기 전에 승인을 요구합니다."

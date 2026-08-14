@@ -271,6 +271,10 @@
       "name": "Límite de búsqueda web para flujos de trabajo",
       "desc": "Número máximo de llamadas a WebSearch disponibles para un flujo de trabajo dinámico de Claude Code en Claudian. 0 desactiva las búsquedas web en los flujos de trabajo. El uso directo de Claude Code no cambia; reinicia la sesión de chat después de modificar este valor."
     },
+    "workflowSubagentLimit": {
+      "name": "Límite de subagentes del flujo de trabajo",
+      "desc": "Número máximo de subagentes que una sesión de Claude Code puede lanzar en Claudian. 0 desactiva los subagentes. Claude Code directo no cambia; reinicia la sesión de chat después de cambiar este valor."
+    },
     "requireWorkflowApproval": {
       "name": "Confirmar antes de los flujos de trabajo dinámicos",
       "desc": "Requerir aprobación antes de que Claude inicie un Workflow nativo que pueda lanzar subagentes en paralelo."

@@ -271,6 +271,10 @@
       "name": "Workflow 网络搜索上限",
       "desc": "Claudian 中 Claude Code 动态 workflow 可使用的 WebSearch 调用次数上限。设为 0 则禁用 workflow 的网络搜索。直接使用 Claude Code 不受影响；更改后请重启会话。"
     },
+    "workflowSubagentLimit": {
+      "name": "Workflow 子代理上限",
+      "desc": "Claudian 中 Claude Code 会话可启动的子代理数量上限。设为 0 则停用子代理。直接使用 Claude Code 不受影响；变更后请重新启动对话会话。"
+    },
     "requireWorkflowApproval": {
       "name": "执行动态 workflow 前先确认",
       "desc": "在 Claude 启动可能派出并行 subagent 的原生 Workflow 之前，要求先获得批准。"

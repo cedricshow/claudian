@@ -271,6 +271,10 @@
       "name": "Workflow web-search limit",
       "desc": "Maximum WebSearch calls available to a Claude Code dynamic workflow in Claudian. 0 disables workflow web searches. Direct Claude Code is unchanged; restart the chat session after changing this value."
     },
+    "workflowSubagentLimit": {
+      "name": "Workflow subagent limit",
+      "desc": "Maximum subagents a Claude Code session may launch in Claudian. 0 disables subagents. Direct Claude Code is unchanged; restart the chat session after changing this value."
+    },
     "requireWorkflowApproval": {
       "name": "Confirm before dynamic workflows",
       "desc": "Require approval before Claude starts a native Workflow that can launch parallel subagents."

@@ -171,6 +171,26 @@ describe('runColdStartQuery', () => {
       expect(sdkMock.getLastOptions()?.env?.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION).toBe('80');
     });
 
+    it('passes the subagent limit to the cold-start query', async () => {
+      sdkMock.setMockMessages([]);
+
+      await runColdStartQuery(
+        createConfig({
+          providerSettings: {
+            model: 'claude-sonnet-4-5',
+            thinkingBudget: 'off',
+            effortLevel: 'medium',
+            providerConfigs: {
+              claude: { workflowSubagentLimit: 12 },
+            },
+          },
+        }),
+        'hi',
+      );
+
+      expect(sdkMock.getLastOptions()?.env?.CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION).toBe('12');
+    });
+
     it('passes hooks to SDK', async () => {
       const hooks = { PreToolUse: [{ hooks: [jest.fn()] }] };
       sdkMock.setMockMessages([]);

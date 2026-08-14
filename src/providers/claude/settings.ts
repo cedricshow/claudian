@@ -28,6 +28,8 @@ export interface ClaudeProviderSettings {
   enableBangBash: boolean;
   /** Claudian-only ceiling for Claude Code WebSearch calls within a workflow. */
   workflowSearchLimit: number;
+  /** Claudian-only ceiling for subagents a Claude Code session may launch. */
+  workflowSubagentLimit: number;
   /** Require an explicit confirmation before a native Claude Code workflow starts. */
   requireWorkflowApproval: boolean;
   customModels: string;
@@ -50,6 +52,7 @@ export const DEFAULT_CLAUDE_PROVIDER_SETTINGS: Readonly<ClaudeProviderSettings> 
   enableChrome: false,
   enableBangBash: false,
   workflowSearchLimit: 60,
+  workflowSubagentLimit: 40,
   requireWorkflowApproval: true,
   customModels: '',
   lastModel: 'haiku',
@@ -81,7 +84,7 @@ function normalizeClaudeSafeMode(value: unknown): ClaudeSafeMode | undefined {
     : undefined;
 }
 
-function normalizeWorkflowSearchLimit(value: unknown): number | undefined {
+function normalizeNonNegativeInteger(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0
     ? value
     : undefined;
@@ -127,8 +130,10 @@ export function getClaudeProviderSettings(
     enableBangBash: (config.enableBangBash as boolean | undefined)
       ?? (settings.enableBangBash as boolean | undefined)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.enableBangBash,
-    workflowSearchLimit: normalizeWorkflowSearchLimit(config.workflowSearchLimit)
+    workflowSearchLimit: normalizeNonNegativeInteger(config.workflowSearchLimit)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.workflowSearchLimit,
+    workflowSubagentLimit: normalizeNonNegativeInteger(config.workflowSubagentLimit)
+      ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.workflowSubagentLimit,
     requireWorkflowApproval: (config.requireWorkflowApproval as boolean | undefined)
       ?? DEFAULT_CLAUDE_PROVIDER_SETTINGS.requireWorkflowApproval,
     customModels: (config.customModels as string | undefined)

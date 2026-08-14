@@ -83,6 +83,7 @@ export class QueryOptionsBuilder {
     if (currentConfig.enableChrome !== newConfig.enableChrome) return true;
     if (currentConfig.enableAutoMode !== newConfig.enableAutoMode) return true;
     if (currentConfig.workflowSearchLimit !== newConfig.workflowSearchLimit) return true;
+    if (currentConfig.workflowSubagentLimit !== newConfig.workflowSubagentLimit) return true;
 
     // External context paths require restart (additionalDirectories can't be updated dynamically)
     if (QueryOptionsBuilder.pathsChanged(currentConfig.externalContextPaths, newConfig.externalContextPaths)) {
@@ -130,6 +131,7 @@ export class QueryOptionsBuilder {
       enableChrome: claudeSettings.enableChrome,
       enableAutoMode: claudeSettings.safeMode === 'auto',
       workflowSearchLimit: claudeSettings.workflowSearchLimit,
+      workflowSubagentLimit: claudeSettings.workflowSubagentLimit,
     };
   }
 
@@ -286,6 +288,7 @@ export class QueryOptionsBuilder {
         ...ctx.customEnv,
         // Keep this cap local to Claudian instead of mutating the user's Claude Code settings.
         CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION: String(claudeSettings.workflowSearchLimit),
+        CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION: String(claudeSettings.workflowSubagentLimit),
         PATH: ctx.enhancedPath,
       },
       includePartialMessages: true,

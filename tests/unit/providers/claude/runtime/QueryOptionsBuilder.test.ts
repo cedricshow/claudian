@@ -326,6 +326,21 @@ describe('QueryOptionsBuilder', () => {
       expect(options.env?.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION).toBe('80');
     });
 
+    it('overrides the Claude Code subagent limit for Claudian sessions', () => {
+      const ctx = {
+        ...createMockContext({
+          settings: createMockSettings({
+            providerConfigs: { claude: { workflowSubagentLimit: 12 } },
+          }),
+        }),
+        abortController: new AbortController(),
+      };
+
+      const options = QueryOptionsBuilder.buildPersistentQueryOptions(ctx);
+
+      expect(options.env?.CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION).toBe('12');
+    });
+
     it('sets yolo mode options correctly', () => {
       const ctx = {
         ...createMockContext(),
