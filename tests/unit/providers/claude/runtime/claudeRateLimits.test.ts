@@ -47,6 +47,22 @@ describe('claudeRateLimitEventToWindow', () => {
     });
   });
 
+  it('scales fractional utilization (0-1) from live events to a percentage', () => {
+    // A real rate_limit_event reports utilization as a 0-1 fraction
+    // (e.g. 0.8 with surpassedThreshold 0.75), not a 0-100 percentage.
+    expect(claudeRateLimitEventToWindow({
+      status: 'allowed_warning',
+      rateLimitType: 'seven_day',
+      utilization: 0.8,
+      resetsAt: 1_786_842_000,
+    })).toEqual({
+      id: 'seven_day',
+      label: 'Weekly',
+      usedPercent: 80,
+      resetsAt: 1_786_842_000_000,
+    });
+  });
+
   it('returns null without utilization', () => {
     expect(claudeRateLimitEventToWindow({ status: 'allowed', rateLimitType: 'five_hour' })).toBeNull();
     expect(claudeRateLimitEventToWindow(undefined)).toBeNull();

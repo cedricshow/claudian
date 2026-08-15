@@ -37,7 +37,14 @@ export function claudeRateLimitEventToWindow(info: unknown): RateLimitWindowInfo
     return null;
   }
   const record = info as Record<string, unknown>;
-  const usedPercent = normalizeUtilization(record.utilization);
+  // Live rate_limit_event payloads report utilization as a 0-1 fraction
+  // (surpassedThreshold uses the same scale); the pull-side usage response
+  // uses 0-100. Values <= 1 can only mean the fractional scale here.
+  const rawUtilization = record.utilization;
+  const scaled = typeof rawUtilization === 'number' && rawUtilization <= 1
+    ? rawUtilization * 100
+    : rawUtilization;
+  const usedPercent = normalizeUtilization(scaled);
   if (usedPercent === null) {
     return null;
   }
