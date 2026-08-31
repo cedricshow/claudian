@@ -1,0 +1,13 @@
+{
+  "upstream": "YishenTu/claudian",
+  "origin": "cedricmd/claudian",
+  "custom_branch": "custom-2.0.41",
+  "plugin_id": "realclaudian",
+  "base_tag": "2.0.41",
+  "base_sha": "d4fff64d0c0390d3b4563aeb5d9df7c4c743a592",
+  "reviewed_through": "2.0.41",
+  "version_series": "own",
+  "ported": [],
+  "skipped": [],
+  "_doc": "vault/projects/ob-plugin-maintenance/docs/decisions/0003-a-fork-owns-its-version-series.md"
+}
