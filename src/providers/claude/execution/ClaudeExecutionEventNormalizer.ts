@@ -36,6 +36,7 @@ import {
   withReportedContextWindow,
 } from '../stream/transformClaudeMessage';
 import { claudeSubagentAdapter } from '../subagentAdapter';
+import { ModelFallbackNoticeState } from './claudeModelFallbackNotice';
 
 type WithoutScope<T> = T extends unknown ? Omit<T, 'scope'> : never;
 
@@ -105,6 +106,7 @@ interface NormalizationState {
   readonly tools: Map<string, { identity: ToolIdentity; name: string }>;
   // A denial may arrive independently of the corresponding tool start.
   readonly blockedToolIds: Set<string>;
+  readonly modelNotice: ModelFallbackNoticeState;
   lastUsage: UsageInfo | null;
   assistantStarted: boolean;
   // Steers reopen the assistant message, but streamed content is deduplicated for the whole turn.
@@ -157,6 +159,11 @@ export class ClaudeExecutionEventNormalizer {
       }
     }
 
+    if (message.type === 'assistant' && message.parent_tool_use_id == null && options.intendedModel
+      && typeof message.message.model === 'string' && message.message.model.length > 0) {
+      const notice = state.modelNotice.next(message.message.model, options.intendedModel);
+      if (notice) normalized.push({ type: 'output', event: { type: 'notice', ...notice } });
+    }
     if (message.type === 'assistant' && message.uuid && message.parent_tool_use_id == null) {
       normalized.push({
         type: 'assistant_checkpoint',
@@ -273,6 +280,7 @@ function createNormalizationState(): NormalizationState {
     usageState: createTransformUsageState(),
     tools: new Map(),
     blockedToolIds: new Set(),
+    modelNotice: new ModelFallbackNoticeState(),
     lastUsage: null,
     assistantStarted: false,
     streamed: new Set(),
