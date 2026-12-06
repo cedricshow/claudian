@@ -181,13 +181,13 @@ describe('Codex session service-tier initialization and wire resolution', () => 
   it('seeds a fresh tab from the saved provider preference so switching models does not lose it', async () => {
     const fixture = await createCodexFixture('priority', ULTRAFAST_ONLY_WITH_DEFAULT);
     try {
-      // Fresh tab opens on an Ultrafast-default model.
+      // Fresh tab opens on an Ultrafast-default model; the saved Fast
+      // is not offered there, and the paid catalog default is never picked for the user.
       const onUltrafastModel = await fixture.submitTurn();
       expect(codexChatUIConfig.getServiceTierToggle!(onUltrafastModel.snapshot)?.selection).toMatchObject({
-        kind: 'accelerated',
-        option: { value: 'ultrafast' },
+        kind: 'standard',
       });
-      expect(onUltrafastModel.wireServiceTier).toBe('ultrafast');
+      expect(onUltrafastModel.wireServiceTier).toBe('default');
 
       // Switching to a Fast-capable model (no catalog default) still uses saved Fast ('priority').
       fixture.tab.draftModel = `openai-codex/${FAST_MODEL}`;
