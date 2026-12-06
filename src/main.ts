@@ -51,6 +51,7 @@ import { createChatFocusCommand } from './features/chat/workspace/ChatFocusComma
 import { createChatTabCommands } from './features/chat/workspace/ChatTabCommands';
 import { ChatViewPublisher } from './features/chat/workspace/ChatViewPublisher';
 import { registerFileMenu } from './features/chat/workspace/fileMenu';
+import { createSwitchToTabCommands } from './features/chat/workspace/SwitchToTabCommands';
 import { VaultContentEvents } from './features/chat/workspace/VaultContentEvents';
 import { ZenModeController } from './features/chat/zen/ZenModeController';
 import { createInlineEditCommand } from './features/inline-edit/inlineEditCommand';
@@ -196,6 +197,9 @@ export default class ClaudianPlugin extends Plugin {
       }));
 
       for (const command of createChatTabCommands({ workspace: this.app.workspace, views: this.views })) {
+        this.addCommand(command);
+      }
+      for (const command of createSwitchToTabCommands(this.views)) {
         this.addCommand(command);
       }
       this.addCommand(createChatFocusCommand({
