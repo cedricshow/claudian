@@ -3,7 +3,7 @@
   "name": "Claudian",
   "version": "3.1.0",
   "minAppVersion": "1.13.0",
-  "description": "A fork of Yishen Tu's Claudian. Embeds Claude Code, Codex, and other coding agents as AI collaborators in your vault. Your vault becomes their working directory, giving them capabilities for file reads and writes, search, bash commands, and multi-step workflows.",
+  "description": "Fork of Yishen Tu's Claudian. Embeds Claude Code, Codex, and other coding agents as AI collaborators in your vault.",
   "author": "Cedric Chen",
   "authorUrl": "https://github.com/cedricshow",
   "isDesktopOnly": true
