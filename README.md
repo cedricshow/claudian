@@ -19,7 +19,10 @@ fork **or** the store version, not both. Do not update the plugin from
 Obsidian's community plugin list: that replaces the fork with the store build.
 BRAT keeps the fork up to date.
 
-Desktop only, same as upstream.
+Requirements, same as upstream:
+
+- Obsidian v1.13.0+
+- Desktop only
 
 ## What this fork changes
 
@@ -36,6 +39,8 @@ Desktop only, same as upstream.
 - A notice appears in the chat when a different model answers than the one you
   selected (for example, a safety filter moves a turn from Fable to Opus), and
   another notice when your selection answers again.
+- *Model for new tabs* (Claude settings): new blank tabs open on the model you
+  pick. *Last used* keeps upstream's behavior.
 - `Switch to tab 1` … `Switch to tab 5` commands. Bind them in
   *Settings → Hotkeys*.
 
