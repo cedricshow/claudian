@@ -1028,6 +1028,11 @@
       "stale": "{provider} model catalog is stale. Click Discover to refresh it."
     },
     "claude": {
+      "newTabDefaultModel": {
+        "name": "Model for new tabs",
+        "desc": "The model a new blank tab opens on. Last used follows your previous selection.",
+        "lastUsed": "Last used"
+      },
       "promptSuggestions": {
         "name": "Prompt suggestions",
         "desc": "Show Claude’s predicted next prompt in the empty composer. Each suggestion is an extra Claude request after every turn and can drain your usage limits faster."

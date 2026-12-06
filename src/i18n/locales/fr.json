@@ -1028,6 +1028,11 @@
       "stale": "Le catalogue de modèles {provider} est obsolète. Cliquez sur Découvrir pour l’actualiser."
     },
     "claude": {
+      "newTabDefaultModel": {
+        "name": "Modèle par défaut des nouveaux onglets",
+        "desc": "Le modèle utilisé par un nouvel onglet vide. « Dernier utilisé » reprend votre sélection précédente.",
+        "lastUsed": "Dernier utilisé"
+      },
       "promptSuggestions": {
         "name": "Suggestions de prompt",
         "desc": "Affiche le prochain prompt suggéré par Claude dans le champ de saisie vide. Chaque suggestion envoie une requête Claude supplémentaire après chaque tour et peut épuiser vos limites d’utilisation plus rapidement."

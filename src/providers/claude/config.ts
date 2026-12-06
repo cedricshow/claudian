@@ -25,6 +25,8 @@ export interface ClaudeProviderSettings extends InstallationSettings, StoredInst
   /** Native output style name; null inherits Claude Code's own setting. */
   outputStyle: string | null;
   promptSuggestions: boolean;
+  /** Model new blank tabs open on; '' follows the last selection. */
+  newTabDefaultModel: string;
   /** Output style names Claude Code last reported, built-in and custom. */
   discoveredOutputStyles: string[];
   cliPath: string;
@@ -47,6 +49,7 @@ export const DEFAULT_CLAUDE_PROVIDER_SETTINGS: Readonly<ClaudeProviderSettings> 
   enabled: true,
   outputStyle: null,
   promptSuggestions: false,
+  newTabDefaultModel: '',
   discoveredOutputStyles: [],
   cliPath: '',
   cliPathsByHost: {},
@@ -76,6 +79,7 @@ export function decodeClaudeConfig(config: Readonly<Record<string, unknown>>): C
     ),
     outputStyle: readOutputStyle(config),
     promptSuggestions: readStoredBoolean(config.promptSuggestions, false),
+    newTabDefaultModel: readStoredString(config.newTabDefaultModel, '').trim(),
     discoveredOutputStyles: decodeOutputStyles(config.discoveredOutputStyles),
     cliPath: readStoredString(
       config.cliPath,

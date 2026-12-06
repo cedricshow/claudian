@@ -1028,6 +1028,11 @@
       "stale": "{provider} 模型目录已过期。点击“发现”以刷新。"
     },
     "claude": {
+      "newTabDefaultModel": {
+        "name": "新标签页默认模型",
+        "desc": "新的空白标签页使用的模型。“上次使用”会沿用你上一次的选择。",
+        "lastUsed": "上次使用"
+      },
       "promptSuggestions": {
         "name": "提示词建议",
         "desc": "在空白输入框中显示 Claude 预测的下一条提示词。每条建议都会在每轮对话后额外发起一次 Claude 请求，可能更快耗尽用量额度。"

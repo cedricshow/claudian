@@ -7,6 +7,7 @@ import { renderCLIInstallationSetting } from '@/shared/settings/CLIInstallationS
 import { renderExecutionTargetSettings, validateExecutionTargetCLIPath } from '@/shared/settings/ExecutionTargetSettings';
 
 import type { ProviderModelCatalog } from '../../../core/providers/models/ProviderModelCatalog';
+import { ProviderRegistry } from '../../../core/providers/ProviderRegistry';
 import { ProviderSettingsCoordinator } from '../../../core/providers/ProviderSettingsCoordinator';
 import type { ProviderSettingsTabRenderer } from '../../../core/providers/types';
 import { t } from '../../../i18n/i18n';
@@ -152,10 +153,36 @@ export function createClaudeSettingsTabRenderer(
         outputStyleDropdown.setValue(outputStyle ?? INHERITED_OUTPUT_STYLE);
       };
 
+      let newTabDefaultDropdown: DropdownComponent | null = null;
+      const renderNewTabDefaultOptions = (): void => {
+        if (!newTabDefaultDropdown) return;
+        const options = ProviderRegistry.getModelPolicy('claude').getModelOptions(settingsBag);
+        const current = getClaudeProviderSettings(settingsBag).newTabDefaultModel;
+        newTabDefaultDropdown.selectEl.empty();
+        newTabDefaultDropdown.addOption('', t('settings.claude.newTabDefaultModel.lastUsed'));
+        for (const option of options) newTabDefaultDropdown.addOption(option.value, option.label);
+        newTabDefaultDropdown.setValue(options.some(option => option.value === current) ? current : '');
+      };
+
       const modelPicker = renderProviderModelsSection(container, 'claude', 'Claude Code', claudeWorkspace.modelCatalog, () => {
         modelWarning.refresh();
         renderOutputStyleOptions();
+        renderNewTabDefaultOptions();
       });
+
+      new AccessibleSetting(container)
+        .setName(t('settings.claude.newTabDefaultModel.name'))
+        .setDesc(t('settings.claude.newTabDefaultModel.desc'))
+        .addDropdown((dropdown) => {
+          newTabDefaultDropdown = dropdown;
+          dropdown.selectEl.setAttribute('aria-label', t('settings.claude.newTabDefaultModel.name'));
+          renderNewTabDefaultOptions();
+          dropdown.onChange(async (value) => {
+            await context.plugin.mutateSettings((settings) => {
+              updateClaudeProviderSettings(settings, { newTabDefaultModel: value });
+            });
+          });
+        });
 
       // --- Responses ---
 

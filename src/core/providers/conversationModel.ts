@@ -2,6 +2,7 @@ import type { ConversationSummary } from '../types';
 import type { StoredChatModelSelection } from '../types/settings';
 import { findAvailableModelOption } from './models/modelOptions';
 import { toProviderRuntimeModelId } from './modelSelection';
+import { getProviderConfig } from './providerConfig';
 import { ProviderRegistry } from './ProviderRegistry';
 import { ProviderSettingsCoordinator } from './ProviderSettingsCoordinator';
 import type { ProviderId } from './types';
@@ -23,6 +24,7 @@ export function getConversationModelPersistenceTarget(
 }
 
 export type NewConversationModelSource =
+  | 'configured-default'
   | 'last-selected'
   | 'provider-default'
   | 'provider-fallback';
@@ -68,6 +70,19 @@ export function resolveProviderDefaultModel(
   return options[0]?.value ?? null;
 }
 
+/** A provider's `newTabDefaultModel` pins new tabs; an empty, removed or disabled one yields to the last selection. */
+function resolveConfiguredNewTabModel(
+  settings: Record<string, unknown>,
+): NewConversationModelResolution | null {
+  for (const providerId of ProviderRegistry.getBlankTabProviderIds(settings)) {
+    const configured = trimModel(getProviderConfig(settings, providerId).newTabDefaultModel);
+    if (!configured) continue;
+    const model = findProviderModelOption(providerId, configured, settings);
+    if (model) return { providerId, model, source: 'configured-default' };
+  }
+  return null;
+}
+
 function readStoredChatModelSelection(value: unknown): StoredChatModelSelection | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return null;
@@ -82,6 +97,9 @@ function readStoredChatModelSelection(value: unknown): StoredChatModelSelection 
 export function resolveNewConversationModel(
   settings: Record<string, unknown>,
 ): NewConversationModelResolution | null {
+  const configured = resolveConfiguredNewTabModel(settings);
+  if (configured) return configured;
+
   const registeredProviderIds = new Set(ProviderRegistry.getRegisteredProviderIds());
   const lastSelected = readStoredChatModelSelection(settings.lastSelectedChatModel);
   if (
