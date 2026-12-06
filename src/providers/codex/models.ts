@@ -290,14 +290,10 @@ export function resolveCodexModelServiceTierState(
       break;
   }
 
-  if (model.defaultServiceTier === CODEX_DEFAULT_SERVICE_TIER) {
-    return { kind: 'standard', wireValue: CODEX_DEFAULT_SERVICE_TIER };
-  }
-  const defaultTier = model.serviceTiers.find(tier => tier.id === model.defaultServiceTier);
-  if (defaultTier) {
-    return { kind: 'tier', tier: defaultTier, wireValue: defaultTier.id };
-  }
-  return { kind: 'unset', wireValue: model.defaultServiceTier };
+  // The catalog default can be a paid tier (Fast); only an explicit choice may select one.
+  return model.defaultServiceTier
+    ? { kind: 'standard', wireValue: CODEX_DEFAULT_SERVICE_TIER }
+    : { kind: 'unset', wireValue: null };
 }
 
 export function resolveCodexModelServiceTier(

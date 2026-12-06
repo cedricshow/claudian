@@ -183,14 +183,22 @@ describe('Codex models', () => {
       expectedState: { kind: 'unset', wireValue: null },
     },
     {
-      caseName: 'treats an unadvertised tier id as invalid and falls back to the catalog default',
+      caseName: 'treats an unadvertised tier id as invalid and sends Standard, not the paid catalog default',
       model: createFastModel('priority'),
       selectedServiceTier: 'unsupported',
-      expectedState: {
-        kind: 'tier',
-        tier: { id: 'priority', name: 'Fast', description: '1.5x speed' },
-        wireValue: 'priority',
-      },
+      expectedState: { kind: 'standard', wireValue: 'default' },
+    },
+    {
+      caseName: 'sends Standard when no tier was ever chosen and the catalog defaults to Fast',
+      model: createFastModel('priority'),
+      selectedServiceTier: undefined,
+      expectedState: { kind: 'standard', wireValue: 'default' },
+    },
+    {
+      caseName: 'sends Standard when the catalog default names an unadvertised tier',
+      model: createFastModel('flex'),
+      selectedServiceTier: '',
+      expectedState: { kind: 'standard', wireValue: 'default' },
     },
   ])('$caseName', ({ model, selectedServiceTier, expectedState }) => {
     expect(resolveCodexModelServiceTierState(model, selectedServiceTier)).toEqual(expectedState);

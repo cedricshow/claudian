@@ -101,10 +101,10 @@ describe('ProviderSettingsCoordinator', () => {
         expectedServiceTier: 'priority',
       },
       {
-        caseName: 'an unsupported tier falling back to a Fast catalog default',
+        caseName: 'an unsupported tier falling back to Standard despite a Fast catalog default',
         storedServiceTier: 'unsupported',
         defaultServiceTier: 'priority',
-        expectedServiceTier: 'priority',
+        expectedServiceTier: 'default',
       },
       {
         caseName: 'explicit Standard with a Fast catalog default',
