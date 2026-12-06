@@ -423,6 +423,15 @@
   padding-inline-start: 20px;
 }
 
+/* Display math scrolls inside narrow panes */
+.claudian-message-content .math-block,
+.claudian-message-content mjx-container[display="true"],
+.claudian-message-content .MathJax_Display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* Full-width tables */
 .claudian-message-content table {
   width: 100%;
