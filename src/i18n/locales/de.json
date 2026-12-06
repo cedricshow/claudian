@@ -1278,6 +1278,11 @@
       "stale": "Der {provider}-Modellkatalog ist veraltet. Klicke auf „Erkennen“, um ihn zu aktualisieren."
     },
     "claude": {
+      "newTabDefaultModel": {
+        "name": "Standardmodell für neue Tabs",
+        "desc": "Das Modell, mit dem ein neuer leerer Tab startet. „Zuletzt verwendet“ folgt deiner vorherigen Auswahl.",
+        "lastUsed": "Zuletzt verwendet"
+      },
       "promptSuggestions": {
         "name": "Prompt-Vorschläge",
         "desc": "Zeigt Claudes Vorschlag für den nächsten Prompt im leeren Eingabefeld. Jeder Vorschlag ist eine zusätzliche Claude-Anfrage nach jeder Runde und kann deine Nutzungslimits schneller aufbrauchen."

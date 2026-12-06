@@ -1278,6 +1278,11 @@
       "stale": "{provider} 模型目錄已過時。點選「探索」以重新整理。"
     },
     "claude": {
+      "newTabDefaultModel": {
+        "name": "新分頁預設模型",
+        "desc": "新的空白分頁使用的模型。「上次使用」會沿用你前一次的選擇。",
+        "lastUsed": "上次使用"
+      },
       "promptSuggestions": {
         "name": "提示詞建議",
         "desc": "在空白輸入框中顯示 Claude 預測的下一則提示詞。每則建議都會在每輪對話後額外發送一次 Claude 請求，可能會更快耗盡用量額度。"

@@ -125,6 +125,21 @@ it('offers discovered output styles, keeps a saved unlisted style, and durably p
   expect(await axe(container)).toHaveNoViolations();
 });
 
+it('persists the model for new tabs and falls back to Last used for a removed model', async () => {
+  updateClaudeProviderSettings(fixture.settings, { newTabDefaultModel: 'retired-model' });
+  await render();
+  const select = within(container).getByRole<HTMLSelectElement>('combobox', { name: 'Model for new tabs' });
+  expect(select.options[0]?.textContent).toBe('Last used');
+  expect(select.value).toBe('');
+  const option = [...select.options].find(candidate => candidate.value !== '')!;
+  fireEvent.change(select, { target: { value: option.value } });
+  await controlChangeSettled(select);
+  expect((await storedConfig()).newTabDefaultModel).toBe(option.value);
+  fireEvent.change(select, { target: { value: '' } });
+  await controlChangeSettled(select);
+  expect((await storedConfig()).newTabDefaultModel).toBe('');
+});
+
 it('rebuilds response-style choices after real catalog discovery publishes a new list', async () => {
   await render();
   const select = within(container).getByRole<HTMLSelectElement>('combobox', { name: 'Response style' });

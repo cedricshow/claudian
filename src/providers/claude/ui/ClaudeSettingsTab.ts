@@ -9,6 +9,7 @@ import { renderExecutionTargetSettings, validateExecutionTargetCLIPath } from '@
 import { createProviderEnablement } from '@/shared/settings/ProviderEnablementSetting';
 
 import type { ProviderModelCatalog } from '../../../core/providers/models/ProviderModelCatalog';
+import { ProviderRegistry } from '../../../core/providers/ProviderRegistry';
 import type { ProviderSettingsTabRenderer } from '../../../core/providers/types';
 import { t } from '../../../i18n/i18n';
 import { renderEnvironmentSettingsSection } from '../../../shared/settings/EnvironmentSettingsSection';
@@ -24,6 +25,7 @@ import {
 } from '../settings';
 
 const INHERITED_OUTPUT_STYLE = '';
+const LAST_USED_MODEL = '';
 
 export function createClaudeSettingsTabRenderer(
   claudeWorkspace: { cliResolver: Pick<ProviderCLIResolver, 'reset'>; modelCatalog: ProviderModelCatalog; },
@@ -117,10 +119,35 @@ export function createClaudeSettingsTabRenderer(
         dropdown.setValue(selected);
       };
 
+      let newTabDefaultModel: CommittedControl | undefined;
+      const showNewTabDefaultModel = (dropdown: DropdownComponent, selected: string): void => {
+        const options = ProviderRegistry.getModelPolicy('claude').getModelOptions(settingsBag);
+        dropdown.selectEl.replaceChildren();
+        dropdown.addOption(LAST_USED_MODEL, t('settings.claude.newTabDefaultModel.lastUsed'));
+        for (const option of options) dropdown.addOption(option.value, option.label);
+        dropdown.setValue(options.some(option => option.value === selected) ? selected : LAST_USED_MODEL);
+      };
+
       const modelPicker = renderProviderModelsSection(container, 'claude', 'Claude Code', claudeWorkspace.modelCatalog, context.textEdits, () => {
         enablement.refresh();
         responseStyle?.refresh();
+        newTabDefaultModel?.refresh();
       });
+
+      new AccessibleSetting(container)
+        .setName(t('settings.claude.newTabDefaultModel.name'))
+        .setDesc(t('settings.claude.newTabDefaultModel.desc'))
+        .addDropdown((dropdown) => {
+          dropdown.selectEl.setAttribute('aria-label', t('settings.claude.newTabDefaultModel.name'));
+          newTabDefaultModel = context.controls.bind<string>({
+            setValue: value => showNewTabDefaultModel(dropdown, value),
+            onChange: callback => dropdown.onChange(callback),
+          }, () => getClaudeProviderSettings(settingsBag).newTabDefaultModel, async value => {
+            await context.plugin.mutateSettings(settings => {
+              updateClaudeProviderSettings(settings, { newTabDefaultModel: value });
+            });
+          });
+        });
 
       // --- Responses ---
 

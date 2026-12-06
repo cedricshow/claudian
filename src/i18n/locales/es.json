@@ -1278,6 +1278,11 @@
       "stale": "El catálogo de modelos de {provider} está desactualizado. Haz clic en Descubrir para actualizarlo."
     },
     "claude": {
+      "newTabDefaultModel": {
+        "name": "Modelo predeterminado de pestañas nuevas",
+        "desc": "El modelo con el que se abre una pestaña nueva vacía. «Último usado» sigue tu selección anterior.",
+        "lastUsed": "Último usado"
+      },
       "promptSuggestions": {
         "name": "Sugerencias de prompts",
         "desc": "Mostrar el siguiente prompt predicho por Claude en el campo vacío. Cada sugerencia es una solicitud adicional a Claude tras cada turno y puede agotar tus límites de uso más rápido."

@@ -68,6 +68,31 @@ describe('conversation model resolution', () => {
     vi.restoreAllMocks();
   });
 
+  describe('new tab default model (fork patch 05)', () => {
+    it('opens a new tab on the configured default instead of the last selection', () => {
+      expect(resolveNewConversationModel({
+        displayOrder: ['claude', 'codex'],
+        enabledProviders: ['claude', 'codex'],
+        providerConfigs: { claude: { newTabDefaultModel: 'haiku' } },
+        lastSelectedChatModel: { providerId: 'codex', model: 'codex/gpt-5-mini' },
+      })).toEqual({ providerId: 'claude', model: 'haiku' });
+    });
+
+    it('follows the last selection when the configured default is empty, removed, or disabled', () => {
+      const lastSelected = { providerId: 'codex', model: 'codex/gpt-5-mini' };
+      const base = {
+        displayOrder: ['claude', 'codex'],
+        lastSelectedChatModel: { providerId: 'codex', model: 'codex/gpt-5-mini' },
+      };
+      expect(resolveNewConversationModel({ ...base, enabledProviders: ['claude', 'codex'],
+        providerConfigs: { claude: { newTabDefaultModel: '' } } })).toEqual(lastSelected);
+      expect(resolveNewConversationModel({ ...base, enabledProviders: ['claude', 'codex'],
+        providerConfigs: { claude: { newTabDefaultModel: 'retired-model' } } })).toEqual(lastSelected);
+      expect(resolveNewConversationModel({ ...base, enabledProviders: ['codex'],
+        providerConfigs: { claude: { newTabDefaultModel: 'haiku' } } })).toEqual(lastSelected);
+    });
+  });
+
   describe('resolveNewConversationModel', () => {
     it('uses the provider-qualified global selection when it is currently available', () => {
       const result = resolveNewConversationModel({
