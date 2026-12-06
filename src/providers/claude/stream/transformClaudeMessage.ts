@@ -184,7 +184,7 @@ interface ContextWindowEntry {
   contextWindow: number;
 }
 
-interface ClaudeModelSignature {
+export interface ClaudeModelSignature {
   normalizedModel: string;
   family: ClaudeModelTier;
   is1M: boolean;
@@ -199,7 +199,7 @@ function normalizeClaudeModelId(model: string): string {
   return claudeIndex >= 0 ? normalized.slice(claudeIndex) : normalized;
 }
 
-function parseClaudeModelSignature(model: string): ClaudeModelSignature | null {
+export function parseClaudeModelSignature(model: string): ClaudeModelSignature | null {
   const normalized = normalizeClaudeModelId(model);
   const aliasMatch = normalized.match(/^(\w+?)(\[1m\])?$/);
   if (aliasMatch && isClaudeModelTier(aliasMatch[1])) {

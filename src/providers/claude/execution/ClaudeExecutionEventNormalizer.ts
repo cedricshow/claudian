@@ -35,6 +35,7 @@ import {
   withReportedContextWindow,
 } from '../stream/transformClaudeMessage';
 import { claudeSubagentAdapter } from '../subagentAdapter';
+import { ModelFallbackNoticeState } from './claudeModelFallbackNotice';
 
 type WithoutScope<T> = T extends unknown ? Omit<T, 'scope'> : never;
 
@@ -105,6 +106,7 @@ interface NormalizationState {
   /** Shared tool name of each started tool call. */
   readonly toolNames: Map<string, string>;
   readonly blockedToolIds: Set<string>;
+  readonly modelNotice: ModelFallbackNoticeState;
   lastUsage: UsageInfo | null;
   assistantStarted: boolean;
   sawStreamText: boolean;
@@ -157,6 +159,11 @@ export class ClaudeExecutionEventNormalizer {
       }
     }
 
+    if (message.type === 'assistant' && message.parent_tool_use_id == null && options.intendedModel
+      && typeof message.message.model === 'string' && message.message.model.length > 0) {
+      const notice = state.modelNotice.next(message.message.model, options.intendedModel);
+      if (notice) normalized.push({ type: 'output', event: { type: 'notice', ...notice } });
+    }
     if (message.type === 'assistant' && message.uuid && message.parent_tool_use_id == null) {
       normalized.push({
         type: 'assistant_checkpoint',
@@ -220,6 +227,7 @@ export class ClaudeExecutionEventNormalizer {
     state.toolScopes.clear();
     state.toolNames.clear();
     state.blockedToolIds.clear();
+    state.modelNotice.clear();
     state.lastUsage = null;
     state.assistantStarted = false;
     state.sawStreamText = false;
@@ -295,6 +303,7 @@ function createNormalizationState(): NormalizationState {
     toolScopes: new Map(),
     toolNames: new Map(),
     blockedToolIds: new Set(),
+    modelNotice: new ModelFallbackNoticeState(),
     lastUsage: null,
     assistantStarted: false,
     sawStreamText: false,
