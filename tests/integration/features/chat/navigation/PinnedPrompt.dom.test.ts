@@ -8,7 +8,7 @@ import { axe } from '@test/helpers/accessibility';
 import { fireEvent, waitFor, within } from '@testing-library/dom';
 
 import { NavigationSidebar } from '@/features/chat/navigation/NavigationSidebar';
-import type { ConversationDirectoryEntry } from '@/features/chat/utils/conversationDirectoryTitle';
+import { type ConversationDirectoryEntry, publishPromptText } from '@/features/chat/utils/conversationDirectoryTitle';
 
 const css = readFileSync(path.resolve('src/style/components/pinned-prompt.css'), 'utf8');
 const PROMPT_SPACING = 1_000;
@@ -94,8 +94,8 @@ it('lists every prompt, marks the current one, and jumps to the selected one', a
 it('counts prompts that are not rendered yet and reveals one only when it is selected', async () => {
   const reveal = vi.fn(() => null);
   const { pin, scrollTo } = mount(['Recent'], messagesEl => [
-    { title: 'Old', reveal },
-    { title: 'Recent', reveal: () => messagesEl.firstElementChild as HTMLElement },
+    { title: 'Old', fullText: 'Old', reveal },
+    { title: 'Recent', fullText: 'Recent', reveal: () => messagesEl.firstElementChild as HTMLElement },
   ]);
   await scrollTo(500, () => expect(within(pin()!).getByRole('button').textContent).toBe('2/2Recent'));
 
@@ -129,4 +129,23 @@ it('closes the list on Escape before anything else handles it, and on an outside
   fireEvent.click(head);
   fireEvent.click(document.body);
   expect(within(pin()!).getAllByRole('button')).toHaveLength(1);
+});
+
+it('shows the whole prompt in a tooltip only where the title cuts it off', async () => {
+  const long = `Compare the plans\n${'and the reasons behind them '.repeat(60)}`;
+  const { messagesEl, pin, scrollTo } = mount(['Compare the plans', 'Short']);
+  publishPromptText(messagesEl.children[0], long);
+  publishPromptText(messagesEl.children[1], 'Short');
+  await scrollTo(1_500, () => expect(within(pin()!).getByRole('button').textContent).toBe('2/2Short'));
+
+  const head = within(pin()!).getByRole('button');
+  fireEvent.pointerOver(head);
+  expect(head.hasAttribute('aria-label')).toBe(false);
+
+  fireEvent.click(head);
+  const [, first, second] = within(pin()!).getAllByRole('button');
+  fireEvent.pointerOver(first);
+  fireEvent.pointerOver(second);
+  expect(first.getAttribute('aria-label')).toBe(`${long.slice(0, 800)}…`);
+  expect(second.hasAttribute('aria-label')).toBe(false);
 });

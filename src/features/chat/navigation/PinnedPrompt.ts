@@ -1,4 +1,4 @@
-import { setIcon } from 'obsidian';
+import { setIcon, setTooltip } from 'obsidian';
 
 import { type ConversationDirectoryEntry, getRenderedConversationDirectory } from '@/features/chat/utils/conversationDirectoryTitle';
 import { bindToOwnerDocument } from '@/features/chat/utils/ownerDocument';
@@ -6,6 +6,7 @@ import { t } from '@/i18n/i18n';
 
 const CURRENT_PROMPT_TOP_DISTANCE = 48;
 const MIN_VISIBLE_BUBBLE_HEIGHT = 8;
+const MAX_TOOLTIP_LENGTH = 800;
 
 interface PinnedPromptPorts {
   readonly getEntries: () => readonly ConversationDirectoryEntry[];
@@ -28,6 +29,7 @@ export class PinnedPrompt {
   #list: HTMLElement | null = null;
   #entries: readonly ConversationDirectoryEntry[] | null = null;
   #rendered: readonly ConversationDirectoryEntry[] = [];
+  #shownHead = '';
 
   constructor(
     private readonly parentEl: HTMLElement,
@@ -42,6 +44,10 @@ export class PinnedPrompt {
     setIcon(this.#head.createSpan({ cls: 'claudian-pinned-prompt-chevron' }), 'chevron-down');
 
     this.#head.addEventListener('click', () => this.#activate());
+    this.#head.addEventListener('pointerover', () => {
+      const current = this.#findCurrent();
+      if (current && !this.#isCompact()) describeCutOffPrompt(this.#head, this.#text, current.entry);
+    });
     this.#container.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || event.isComposing || !this.close()) return;
       event.preventDefault();
@@ -76,10 +82,7 @@ export class PinnedPrompt {
     const position = `${current.index + 1}/${current.total}`;
     this.#container.classList.toggle('claudian-pinned-prompt-compact', compact);
     this.#container.classList.toggle('claudian-pinned-prompt-expandable', expandable);
-    setTextIfChanged(this.#count, position);
-    setTextIfChanged(this.#text, current.entry.title);
-    if (compact) this.#head.setAttribute('aria-label', `${t('chat.navigation.directory')} ${position}`);
-    else this.#head.removeAttribute('aria-label');
+    this.#showHead(current, position);
     if (expandable) this.#head.setAttribute('aria-expanded', String(this.#list !== null));
     else this.#head.removeAttribute('aria-expanded');
     this.#markCurrent(current.index);
@@ -97,6 +100,21 @@ export class PinnedPrompt {
   destroy(): void {
     this.#unbindDocument();
     this.#container.remove();
+  }
+
+  #isCompact(): boolean {
+    return this.#container.classList.contains('claudian-pinned-prompt-compact');
+  }
+
+  #showHead({ entry }: CurrentPrompt, position: string): void {
+    const compact = this.#isCompact();
+    const next = JSON.stringify([compact, position, entry.fullText]);
+    if (next === this.#shownHead) return;
+    this.#shownHead = next;
+    this.#count.textContent = position;
+    this.#text.textContent = entry.title;
+    if (compact) this.#head.setAttribute('aria-label', `${t('chat.navigation.directory')} ${position}`);
+    else this.#head.removeAttribute('aria-label');
   }
 
   #findCurrent(): CurrentPrompt | null {
@@ -141,7 +159,8 @@ export class PinnedPrompt {
     this.ports.getEntries().forEach((entry, index) => {
       const item = this.#list!.createEl('button', { cls: 'claudian-pinned-prompt-item', attr: { type: 'button' } });
       item.createSpan({ cls: 'claudian-pinned-prompt-number', text: `${index + 1}` });
-      item.createSpan({ cls: 'claudian-pinned-prompt-title', text: entry.title });
+      const title = item.createSpan({ cls: 'claudian-pinned-prompt-title', text: entry.title });
+      item.addEventListener('pointerover', () => describeCutOffPrompt(item, title, entry));
       item.addEventListener('click', () => this.#navigate(entry));
     });
   }
@@ -167,6 +186,14 @@ export class PinnedPrompt {
   }
 }
 
-function setTextIfChanged(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
+/** Runs on `pointerover` at the target, before Obsidian's own `pointerover` listener on the body reads `aria-label`. */
+function describeCutOffPrompt(target: HTMLElement, titleEl: HTMLElement, { title, fullText }: ConversationDirectoryEntry): void {
+  const prompt = fullText.trim();
+  if (prompt === title && titleEl.scrollHeight <= titleEl.clientHeight) return;
+  const { left, right } = target.getBoundingClientRect();
+  const windowWidth = target.ownerDocument.documentElement.clientWidth;
+  setTooltip(target, prompt.length > MAX_TOOLTIP_LENGTH ? `${prompt.slice(0, MAX_TOOLTIP_LENGTH)}…` : prompt, {
+    placement: left >= windowWidth - right ? 'left' : 'right',
+    classes: ['claudian-prompt-tooltip'],
+  });
 }

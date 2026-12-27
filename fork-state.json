@@ -3,6 +3,7 @@
   "origin": "cedricshow/claudian",
   "custom_branch": "custom-2.3.66",
   "plugin_id": "realclaudian",
+  "build_marker": "switch-to-tab",
   "base_tag": "2.3.66",
   "base_sha": "841e4062b8916c10aaf69a6a76daf3129675476d",
   "reviewed_through": "2.3.66",

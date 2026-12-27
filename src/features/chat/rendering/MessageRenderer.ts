@@ -378,8 +378,9 @@ export class MessageRenderer {
       for (let index = 0; index < earlier.start; index += 1) {
         const message = earlier.messages[index];
         if (message.role !== 'user' || isInterruptMarker(message)) continue;
-        const title = formatConversationDirectoryTitle(getUserDisplayText(message));
-        if (title) entries.push({ title, reveal: () => {
+        const fullText = getUserDisplayText(message);
+        const title = formatConversationDirectoryTitle(fullText);
+        if (title) entries.push({ title, fullText, reveal: () => {
           this.#revealThrough(message.id);
           return this.findMessageEl(message.id);
         } });

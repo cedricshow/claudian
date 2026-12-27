@@ -829,6 +829,7 @@ export const loadPrism = vi.fn().mockResolvedValue({
 });
 
 export const setIcon = vi.fn((_element: HTMLElement, _iconId: string) => {});
+export const setTooltip = vi.fn((element: HTMLElement, tooltip: string) => { element.setAttribute('aria-label', tooltip); });
 
 /** A sample of Obsidian's registered icon ids; real hosts list every Lucide icon with its `lucide-` prefix. */
 export const getIconIds = vi.fn((): string[] => ['lucide-folder', 'lucide-folder-open', 'lucide-rocket', 'lucide-rotate-ccw', 'lucide-star']);

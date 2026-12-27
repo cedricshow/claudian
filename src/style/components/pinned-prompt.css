@@ -131,3 +131,17 @@ body.theme-dark .claudian-pinned-prompt {
   border-top: 1px solid var(--background-modifier-border);
   overflow-y: auto;
 }
+
+/* Obsidian centres a side tooltip on its target, which cuts a tall one off at the window's top edge. */
+.tooltip.claudian-prompt-tooltip {
+  max-width: 420px;
+  max-height: 50vh;
+  overflow: hidden;
+  animation: none;
+  text-align: start;
+  transform: translateY(-20px);
+}
+
+.tooltip.claudian-prompt-tooltip .tooltip-arrow {
+  display: none;
+}
