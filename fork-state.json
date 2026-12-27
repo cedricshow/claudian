@@ -1,0 +1,16 @@
+{
+  "upstream": "YishenTu/claudian",
+  "origin": "cedricshow/claudian",
+  "custom_branch": "custom-2.3.66",
+  "plugin_id": "realclaudian",
+  "base_tag": "2.3.66",
+  "base_sha": "841e4062b8916c10aaf69a6a76daf3129675476d",
+  "reviewed_through": "2.3.66",
+  "version_series": "own",
+  "ported": [
+    "63596529e0438f700dcbd83bcc8bcf053efd9257"
+  ],
+  "skipped": [],
+  "_doc": "vault/projects/ob-plugin-maintenance/docs/decisions/0003-a-fork-owns-its-version-series.md",
+  "_doc_rebuild": "vault/projects/ob-plugin-maintenance/subprojects/claudian-maintenance/docs/decisions/0002-rebuild-fork-on-2-3-52.md"
+}
