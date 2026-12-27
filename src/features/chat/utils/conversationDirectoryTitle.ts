@@ -2,25 +2,18 @@ const CONVERSATION_DIRECTORY_TITLE_MAX_LENGTH = 80;
 
 export interface ConversationDirectoryEntry {
   readonly title: string;
-  readonly fullText: string;
   /** Resolves the prompt on selection, rendering its earlier transcript window if necessary. */
   readonly reveal: () => HTMLElement | null;
-}
-
-const promptTexts = new WeakMap<Element, string>();
-
-export function publishPromptText(messageEl: Element, text: string): void {
-  promptTexts.set(messageEl, text);
 }
 
 /** Reads the titles published on rendered prompts, including new messages and edited previews. */
 export function getRenderedConversationDirectory(messagesEl: HTMLElement): ConversationDirectoryEntry[] {
   return Array.from(messagesEl.querySelectorAll<HTMLElement>('.claudian-message-user, [data-role="user"]'))
-    .map(el => {
-      const title = (el.getAttribute('data-toc-title') ?? '').trim()
-        || formatConversationDirectoryTitle(el.querySelector<HTMLElement>('.claudian-message-content')?.textContent ?? el.textContent ?? '');
-      return { reveal: () => el, title, fullText: promptTexts.get(el) ?? title };
-    })
+    .map(el => ({
+      reveal: () => el,
+      title: (el.getAttribute('data-toc-title') ?? '').trim()
+        || formatConversationDirectoryTitle(el.querySelector<HTMLElement>('.claudian-message-content')?.textContent ?? el.textContent ?? ''),
+    }))
     .filter(entry => entry.title.length > 0);
 }
 

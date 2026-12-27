@@ -5,7 +5,7 @@ import type { ProviderCapabilities } from '@/core/providers/types';
 import type { ChatMessage } from '@/core/types';
 import { bindCopyFeedback } from '@/features/chat/rendering/markdown/CopyableCodeFence';
 import { getResponseElementKind } from '@/features/chat/rendering/ResponseLayout';
-import { formatConversationDirectoryTitle, publishPromptText } from '@/features/chat/utils/conversationDirectoryTitle';
+import { formatConversationDirectoryTitle } from '@/features/chat/utils/conversationDirectoryTitle';
 import { findRewindContext } from '@/features/chat/utils/rewind';
 import { t } from '@/i18n/i18n';
 
@@ -142,7 +142,6 @@ export class MessageActions {
   }
 
   applyTocTitle(msgEl: HTMLElement, text: string): void {
-    publishPromptText(msgEl, text);
     const tocTitle = formatConversationDirectoryTitle(text);
     if (tocTitle) {
       msgEl.setAttribute('data-toc-title', tocTitle);

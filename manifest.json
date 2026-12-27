@@ -1,7 +1,7 @@
 {
   "id": "realclaudian",
   "name": "Claudian",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "minAppVersion": "1.13.0",
   "description": "Fork of Yishen Tu's Claudian. Embeds Claude Code, Codex, and other coding agents as AI collaborators in your vault.",
   "author": "Cedric Chen",

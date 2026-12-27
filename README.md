@@ -34,8 +34,6 @@ Requirements, same as upstream:
 
 **Features**
 
-- The prompt being answered stays pinned at the top of the chat after it scrolls
-  away. With several prompts, click it to list them all and jump to one.
 - A notice appears in the chat when a different model answers than the one you
   selected (for example, a safety filter moves a turn from Fable to Opus), and
   another notice when your selection answers again.

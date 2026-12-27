@@ -9,10 +9,6 @@ import { type ConversationDirectoryEntry, getRenderedConversationDirectory } fro
 import { bindToOwnerDocument } from '@/features/chat/utils/ownerDocument';
 import { t } from '@/i18n/i18n';
 
-import { PinnedPrompt } from './PinnedPrompt';
-
-const PINNED_PROMPT_COMPACT_HEIGHT = 44;
-
 interface SidebarMount {
   readonly cleanups: Array<() => void>;
   frame?: ScheduledAnimationFrame;
@@ -31,7 +27,6 @@ export class NavigationSidebar {
   private nextBtn!: HTMLButtonElement;
   private bottomBtn!: HTMLButtonElement;
   private tocPopover: HTMLElement | null = null;
-  private pinnedPrompt?: PinnedPrompt;
   private mount: SidebarMount | null;
   private lastView?: { height: number; below: number; unread: boolean };
 
@@ -53,12 +48,6 @@ export class NavigationSidebar {
       this.nextBtn = this.#createButton('claudian-nav-btn-next', 'chevron-down', t('chat.navigation.nextMessage'));
       this.bottomBtn = this.#createButton('claudian-nav-btn-bottom', 'chevrons-down', t('chat.navigation.scrollToBottom'));
 
-      const pinnedPrompt = new PinnedPrompt(this.parentEl, this.messagesEl, {
-        getEntries: () => this.#directoryEntries(),
-        navigate: entry => this.#navigateTo(entry, PINNED_PROMPT_COMPACT_HEIGHT),
-      });
-      this.mount.cleanups.push(() => pinnedPrompt.destroy());
-      this.pinnedPrompt = pinnedPrompt;
       this.#setupEventListeners(this.mount.cleanups);
       this.#applyVisibility();
     } catch (error) {
@@ -128,7 +117,6 @@ export class NavigationSidebar {
     if (typeof MutationObserver !== 'undefined') {
       const children = new MutationObserver((mutations) => {
         if (resize) this.#observeChildSizes(resize, mutations);
-        this.pinnedPrompt?.refreshPrompts();
         this.updateVisibility();
         if (this.#shouldRefreshDirectory(mutations)) this.#refreshOpenDirectory();
       });
@@ -136,7 +124,6 @@ export class NavigationSidebar {
       children.observe(this.messagesEl, { childList: true });
       // The attribute filter keeps this subtree observer silent while replies render.
       const titles = new MutationObserver((mutations) => {
-        this.pinnedPrompt?.refreshPrompts();
         if (this.#shouldRefreshDirectory(mutations)) this.#refreshOpenDirectory();
       });
       cleanups.push(() => titles.disconnect());
@@ -185,7 +172,6 @@ export class NavigationSidebar {
     const isScrollable = unread || scrollHeight > clientHeight + 50;
     this.tocBtn.classList.remove('claudian-hidden');
     this.container.classList.toggle('visible', isScrollable);
-    this.pinnedPrompt?.update();
   }
 
   #shouldRefreshDirectory(mutations: MutationRecord[]): boolean {
@@ -223,7 +209,6 @@ export class NavigationSidebar {
 
   /** The view's host key scope dismisses this disclosure before a turn can be stopped. */
   handleEscape(): boolean {
-    if (this.pinnedPrompt?.close()) return true;
     if (!this.tocPopover) return false;
     this.#closeDirectory(true);
     return true;
@@ -238,7 +223,7 @@ export class NavigationSidebar {
   }
 
   #openDirectory(): void {
-    const entries = this.#directoryEntries();
+    const entries = this.getDirectoryEntries?.() ?? getRenderedConversationDirectory(this.messagesEl);
     this.#closeDirectory();
     this.tocBtn.setAttribute('aria-expanded', 'true');
     this.tocPopover = this.parentEl.createDiv({ cls: 'claudian-nav-toc-popover' });
@@ -266,20 +251,12 @@ export class NavigationSidebar {
         attr: { type: 'button', title: entry.title },
       });
       itemEl.addEventListener('click', () => {
-        this.#navigateTo(entry);
+        this.mount?.onNavigate?.('away');
+        const element = entry.reveal();
+        if (element) this.#scrollToElement(element);
         this.#closeDirectory(true);
       });
     });
-  }
-
-  #directoryEntries(): readonly ConversationDirectoryEntry[] {
-    return this.getDirectoryEntries?.() ?? getRenderedConversationDirectory(this.messagesEl);
-  }
-
-  #navigateTo(entry: ConversationDirectoryEntry, margin?: number): void {
-    this.mount?.onNavigate?.('away');
-    const element = entry.reveal();
-    if (element) this.#scrollToElement(element, margin);
   }
 
   #refreshOpenDirectory(): void {
@@ -295,9 +272,9 @@ export class NavigationSidebar {
     if (restoreFocus) this.tocBtn?.focus();
   }
 
-  #scrollToElement(el: HTMLElement, margin = 10): void {
+  #scrollToElement(el: HTMLElement): void {
     this.messagesEl.scrollTo({
-      top: Math.max(el.offsetTop - margin, 0),
+      top: Math.max(el.offsetTop - 10, 0),
       behavior: 'smooth',
     });
   }
